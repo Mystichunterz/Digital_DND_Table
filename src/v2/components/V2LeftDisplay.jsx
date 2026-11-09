@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import "../styles/components/v2-left-display.scss";
 import Sariel_PFP from "../../assets/layout/left_display/sariel_pfp.png";
 import Vengeance_Paladin_Icon from "../../assets/layout/left_display/Class_Paladin_Badge_Icon.png";
@@ -30,8 +30,16 @@ import {
 } from "../data/conditionsCatalog";
 import { useConditions } from "../state/ConditionsContext";
 import { useCharacterStats } from "../state/CharacterStatsContext";
+import { CLASSES } from "../data/classProgression";
 
 const BASE_AC = 18;
+
+const CLASS_BLURBS = {
+  paladin:
+    "A promise made so deeply that it becomes divine in itself flows through a Paladin, burning bright enough to inspire allies and smite foes.",
+  sorcerer:
+    "Divine Soul sorcerers channel innate divine magic, blending sorcerous power with the cleric spell list and a destiny guarded by the gods.",
+};
 
 const formatBonus = (value) => (value >= 0 ? `+${value}` : `${value}`);
 
@@ -43,6 +51,7 @@ const V2LeftDisplay = () => {
     abilityScoreModifiers,
     proficiencyBonus,
     adjustBaseScore,
+    classLevels,
   } = useCharacterStats();
   const [isPickerOpen, setIsPickerOpen] = useState(false);
 
@@ -155,19 +164,28 @@ const V2LeftDisplay = () => {
         />
       </div>
       <div className="class-info shared-margin">
-        <InformationPopup
-          title="Paladin (Oath of Vengeance)"
-          subtitle="A promise made so deeply that it becomes divine in itself flows through a Paladin, burning bright enough to inspire allies and smite foes."
-        >
-          <p className="class-level">Level 6 Paladin</p>
-        </InformationPopup>
-        <span className="class-separator"> / </span>
-        <InformationPopup
-          title="Sorcerer (Divine Soul)"
-          subtitle="Divine Soul sorcerers channel innate divine magic, blending sorcerous power with the cleric spell list and a destiny guarded by the gods."
-        >
-          <p className="class-level">Level 3 Sorcerer</p>
-        </InformationPopup>
+        {Object.entries(classLevels).map(([classId, lvl], index) => {
+          const klass = CLASSES[classId];
+          if (!klass || !lvl) {
+            return null;
+          }
+          const popupTitle = klass.subclassLabel
+            ? `${klass.label} (${klass.subclassLabel})`
+            : klass.label;
+          return (
+            <Fragment key={classId}>
+              {index > 0 && <span className="class-separator"> / </span>}
+              <InformationPopup
+                title={popupTitle}
+                subtitle={CLASS_BLURBS[classId] ?? ""}
+              >
+                <p className="class-level">
+                  Level {lvl} {klass.label}
+                </p>
+              </InformationPopup>
+            </Fragment>
+          );
+        })}
       </div>
       <div className="attributes">
         {attributeRows.map((attr, index) => (

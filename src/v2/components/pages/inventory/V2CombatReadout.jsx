@@ -1,20 +1,40 @@
 import V2SlotTile from "./V2SlotTile";
+import { useCharacterStats } from "../../../state/CharacterStatsContext";
 
-const WEAPON_STATS = {
-  longsword: { attack: "+6", damage: "1d10+3", type: "slashing" },
-  spear: { attack: "+6", damage: "1d8+3", type: "piercing" },
-  javelin: { attack: "+6", damage: "1d6+3", type: "piercing" },
-  shield: { attack: "—", damage: "—", type: "" },
+const WEAPON_PROFILES = {
+  longsword: { ability: "STR", die: "1d10", type: "slashing" },
+  spear: { ability: "STR", die: "1d8", type: "piercing" },
+  javelin: { ability: "STR", die: "1d6", type: "piercing" },
+  shield: null,
 };
 
-const renderStats = (item) => {
-  if (!item) return { attack: "+0", damage: "—", type: "" };
-  return WEAPON_STATS[item.id] ?? { attack: "+0", damage: "—", type: "" };
+const formatBonus = (value) => (value >= 0 ? `+${value}` : `${value}`);
+
+const formatDamage = (die, mod) => {
+  if (mod === 0) return die;
+  return `${die}${mod > 0 ? "+" : ""}${mod}`;
+};
+
+const buildStats = (item, modifiers, proficiencyBonus) => {
+  if (!item) {
+    return { attack: "+0", damage: "—", type: "" };
+  }
+  const profile = WEAPON_PROFILES[item.id];
+  if (!profile) {
+    return { attack: "—", damage: "—", type: "" };
+  }
+  const abilityMod = modifiers[profile.ability] ?? 0;
+  return {
+    attack: formatBonus(abilityMod + proficiencyBonus),
+    damage: formatDamage(profile.die, abilityMod),
+    type: profile.type,
+  };
 };
 
 const V2CombatReadout = ({ mainHand, offHand, ranged, armorClass = 18 }) => {
-  const meleeStats = renderStats(mainHand);
-  const rangedStats = renderStats(ranged);
+  const { modifiers, proficiencyBonus } = useCharacterStats();
+  const meleeStats = buildStats(mainHand, modifiers, proficiencyBonus);
+  const rangedStats = buildStats(ranged, modifiers, proficiencyBonus);
 
   return (
     <section className="v2-combat-readout" aria-label="Combat readout">

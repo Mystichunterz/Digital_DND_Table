@@ -44,8 +44,6 @@ export const SPELLBOOK_TABS = [
     castingAbilityScore: PALADIN_CASTING_ABILITY_SCORE,
     subclassLabel: "Oath of Vengeance",
     abilityLabel: "CHA",
-    spellSaveDC: 13,
-    spellAttackMod: "+5",
     resourceStrip: { kind: "spell-slots", tiers: [1, 2, 3] },
     preparedLimit: PALADIN_PREPARED_LIMIT,
     sections: [
@@ -95,8 +93,6 @@ export const SPELLBOOK_TABS = [
     castingAbilityScore: SORCERER_CASTING_ABILITY_SCORE,
     subclassLabel: "Draconic Bloodline",
     abilityLabel: "CHA",
-    spellSaveDC: 13,
-    spellAttackMod: "+5",
     resourceStrip: { kind: "spell-slots", tiers: [1, 2, 3] },
     sections: [
       {

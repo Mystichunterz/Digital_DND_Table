@@ -12,6 +12,7 @@ import V2Overview from "./v2/pages/V2Overview";
 import V2Inventory from "./v2/pages/V2Inventory";
 import V2Background from "./v2/pages/V2Background";
 import V2Companions from "./v2/pages/V2Companions";
+import V2LevelUp from "./v2/pages/V2LevelUp";
 import V2NotFound from "./v2/pages/V2NotFound";
 
 // Routes split into their own bundle. Asset Manager pulls in the
@@ -53,6 +54,7 @@ const Router = () => {
         <Route path="inventory" element={<V2Inventory />} />
         <Route path="background" element={<V2Background />} />
         <Route path="companions" element={<V2Companions />} />
+        <Route path="levelup" element={<V2LevelUp />} />
         <Route path="journal" element={lazyRoute(V2Journal)} />
         <Route path="assets" element={lazyRoute(V2AssetManager)} />
         <Route path="*" element={<V2NotFound />} />

@@ -1,0 +1,589 @@
+.v2-levelup-page {
+  --v2-lu-border: var(--color-border-brown-light);
+  --v2-lu-border-strong: var(--color-border-brown);
+  --v2-lu-panel-bg: rgba(31, 24, 19, 0.86);
+  --v2-lu-panel-bg-soft: rgba(22, 17, 14, 0.78);
+  --v2-lu-text: var(--color-text-primary);
+  --v2-lu-muted: #ccb190;
+  --v2-lu-highlight: #f5e6ca;
+  --v2-lu-accent: #d8b25a;
+  --v2-lu-accent-dim: #8a6f3a;
+
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: clamp(0.6rem, 0.9vw, 1rem);
+  gap: clamp(0.5rem, 0.8vw, 0.85rem);
+  color: var(--v2-lu-text);
+}
+
+.v2-levelup-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0 clamp(0.4rem, 0.6vw, 0.7rem);
+}
+
+.v2-levelup-title {
+  margin: 0;
+  font-size: clamp(1.1rem, 1.4vw, 1.55rem);
+  letter-spacing: 0.04em;
+  color: var(--v2-lu-highlight);
+  font-variant: small-caps;
+}
+
+.v2-levelup-arrow {
+  color: var(--v2-lu-accent);
+  margin: 0 0.4rem;
+}
+
+.v2-levelup-subtitle {
+  margin: 0;
+  color: var(--v2-lu-muted);
+  font-size: 0.95rem;
+}
+
+// 3-column grid: steps | content | preview.
+.v2-levelup-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(180px, 18%) minmax(0, 1fr) minmax(220px, 22%);
+  gap: clamp(0.55rem, 0.8vw, 0.95rem);
+  overflow: hidden;
+}
+
+%v2-lu-panel {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(0.7rem, 0.9vw, 1.05rem);
+  border: 2px solid var(--v2-lu-border);
+  border-radius: 10px;
+  background: linear-gradient(
+      170deg,
+      rgba(245, 233, 209, 0.08) 0%,
+      rgba(245, 233, 209, 0.03) 40%,
+      rgba(14, 12, 11, 0.2) 100%
+    ),
+    var(--v2-lu-panel-bg);
+  box-shadow:
+    0 5px 8px rgba(0, 0, 0, 0.28),
+    inset 0 4px 10px rgba(58, 47, 38, 0.2),
+    inset 0 4px 9px rgba(58, 47, 38, 0.08);
+  overflow: hidden;
+}
+
+.v2-levelup-steps,
+.v2-levelup-content,
+.v2-levelup-preview {
+  @extend %v2-lu-panel;
+}
+
+// ─── Left column: step list ────────────────────────────────────────
+.v2-levelup-step-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  overflow-y: auto;
+}
+
+.v2-levelup-step-item {
+  border-radius: 6px;
+
+  &.is-active .v2-levelup-step-button {
+    background: rgba(216, 178, 90, 0.18);
+    border-color: var(--v2-lu-accent);
+    color: var(--v2-lu-highlight);
+  }
+
+  &.is-complete .v2-levelup-step-check {
+    color: var(--color-status-success, #8fc97a);
+  }
+
+  &.is-auto .v2-levelup-step-label {
+    font-style: italic;
+    color: var(--v2-lu-muted);
+  }
+}
+
+.v2-levelup-step-button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.55rem 0.65rem;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--v2-lu-text);
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+  transition:
+    background 120ms ease,
+    border-color 120ms ease;
+
+  &:hover {
+    background: rgba(245, 230, 202, 0.06);
+  }
+}
+
+.v2-levelup-step-check {
+  width: 1.15rem;
+  text-align: center;
+  font-weight: 700;
+  color: var(--v2-lu-accent-dim);
+}
+
+.v2-levelup-step-label {
+  flex: 1;
+  font-size: 0.92rem;
+}
+
+// ─── Center column: step content ───────────────────────────────────
+.v2-levelup-content {
+  overflow-y: auto;
+  gap: 0.85rem;
+}
+
+.v2-levelup-step-heading {
+  margin: 0 0 0.15rem;
+  font-size: clamp(1rem, 1.3vw, 1.4rem);
+  letter-spacing: 0.03em;
+  color: var(--v2-lu-highlight);
+  font-variant: small-caps;
+}
+
+.v2-levelup-step-blurb {
+  margin: 0 0 0.6rem;
+  color: var(--v2-lu-muted);
+  font-size: 0.92rem;
+  line-height: 1.4;
+}
+
+.v2-levelup-feature-text {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+// Choose-class shields
+.v2-levelup-class-row {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.v2-levelup-class-shield {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 1rem 1.3rem;
+  width: 11rem;
+  background: var(--v2-lu-panel-bg-soft);
+  border: 2px solid var(--v2-lu-border);
+  border-radius: 8px;
+  color: var(--v2-lu-text);
+  cursor: pointer;
+  transition:
+    transform 120ms ease,
+    border-color 120ms ease,
+    box-shadow 120ms ease;
+
+  &:hover {
+    transform: translateY(-2px);
+    border-color: var(--v2-lu-accent-dim);
+  }
+
+  &.is-selected {
+    border-color: var(--v2-lu-accent);
+    box-shadow: 0 0 0 2px rgba(216, 178, 90, 0.25);
+  }
+}
+
+.v2-levelup-class-crest {
+  width: 4.5rem;
+  height: 4.5rem;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5));
+}
+
+.v2-levelup-class-label {
+  font-size: 1.05rem;
+  font-variant: small-caps;
+  color: var(--v2-lu-highlight);
+}
+
+.v2-levelup-class-level {
+  font-size: 0.85rem;
+  color: var(--v2-lu-muted);
+
+  .arrow {
+    color: var(--v2-lu-accent);
+    margin: 0 0.2rem;
+  }
+}
+
+.v2-levelup-class-subclass {
+  font-size: 0.78rem;
+  color: var(--v2-lu-muted);
+  font-style: italic;
+}
+
+// Auto / read-only steps
+.v2-levelup-auto-step {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.v2-levelup-hp-callout {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  padding: 0.6rem 1rem;
+  align-self: flex-start;
+  border: 1px solid var(--v2-lu-border);
+  border-radius: 8px;
+  background: rgba(216, 178, 90, 0.1);
+
+  .hp-amount {
+    font-size: 1.6rem;
+    color: var(--color-status-success, #8fc97a);
+    font-weight: 700;
+  }
+  .hp-suffix {
+    color: var(--v2-lu-muted);
+    font-size: 0.9rem;
+  }
+}
+
+// ASI step
+.v2-levelup-asi-modes {
+  display: flex;
+  gap: 0.4rem;
+  margin-bottom: 0.5rem;
+}
+
+.v2-levelup-mode-tab {
+  padding: 0.4rem 0.9rem;
+  background: var(--v2-lu-panel-bg-soft);
+  border: 1px solid var(--v2-lu-border);
+  border-radius: 6px;
+  color: var(--v2-lu-text);
+  cursor: pointer;
+  font: inherit;
+  font-variant: small-caps;
+  letter-spacing: 0.04em;
+
+  &.is-active {
+    background: rgba(216, 178, 90, 0.18);
+    border-color: var(--v2-lu-accent);
+    color: var(--v2-lu-highlight);
+  }
+}
+
+.v2-levelup-asi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem 0.9rem;
+}
+
+.v2-levelup-asi-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.45rem 0.65rem;
+  background: var(--v2-lu-panel-bg-soft);
+  border: 1px solid var(--v2-lu-border);
+  border-radius: 6px;
+
+  .ability-label {
+    font-variant: small-caps;
+    letter-spacing: 0.05em;
+    color: var(--v2-lu-muted);
+  }
+
+  .ability-control {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+
+    button {
+      width: 1.6rem;
+      height: 1.6rem;
+      border-radius: 50%;
+      border: 1px solid var(--v2-lu-border);
+      background: rgba(245, 230, 202, 0.04);
+      color: var(--v2-lu-highlight);
+      cursor: pointer;
+      font: inherit;
+      line-height: 1;
+
+      &:disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
+      }
+    }
+
+    .ability-delta {
+      min-width: 1.6rem;
+      text-align: center;
+      font-weight: 600;
+      color: var(--v2-lu-highlight);
+    }
+  }
+}
+
+.v2-levelup-asi-hint {
+  grid-column: 1 / -1;
+  margin: 0.3rem 0 0;
+  font-size: 0.85rem;
+  color: var(--v2-lu-muted);
+  text-align: right;
+}
+
+// Feat list
+.v2-levelup-feat-list,
+.v2-levelup-spell-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  overflow-y: auto;
+}
+
+.v2-levelup-feat-item,
+.v2-levelup-spell-item {
+  border-radius: 6px;
+
+  > button {
+    width: 100%;
+    text-align: left;
+    background: var(--v2-lu-panel-bg-soft);
+    border: 1px solid var(--v2-lu-border);
+    border-radius: 6px;
+    padding: 0.55rem 0.75rem;
+    color: var(--v2-lu-text);
+    cursor: pointer;
+    font: inherit;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+  }
+
+  &.is-selected > button {
+    border-color: var(--v2-lu-accent);
+    background: rgba(216, 178, 90, 0.14);
+  }
+
+  .feat-name,
+  .spell-name {
+    font-weight: 600;
+    color: var(--v2-lu-highlight);
+  }
+
+  .feat-summary,
+  .spell-summary {
+    font-size: 0.85rem;
+    color: var(--v2-lu-muted);
+    line-height: 1.4;
+  }
+
+  .feat-cost {
+    color: var(--v2-lu-accent);
+    font-weight: 500;
+    margin-left: 0.2rem;
+  }
+
+  .feat-source {
+    color: var(--v2-lu-muted);
+    font-style: italic;
+    font-weight: 400;
+  }
+
+  &.is-disabled > button {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+}
+
+.spell-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.spell-meta {
+  font-size: 0.78rem;
+  color: var(--v2-lu-muted);
+}
+
+.spell-list-tag {
+  font-variant: small-caps;
+  letter-spacing: 0.04em;
+  color: var(--v2-lu-accent);
+}
+
+// ─── Right column: preview ─────────────────────────────────────────
+.v2-levelup-preview-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  overflow-y: auto;
+}
+
+.v2-levelup-preview-name {
+  margin: 0;
+  font-size: 1.05rem;
+  font-variant: small-caps;
+  letter-spacing: 0.04em;
+  color: var(--v2-lu-highlight);
+  text-align: center;
+}
+
+.v2-levelup-preview-classes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.v2-levelup-preview-class {
+  font-size: 0.92rem;
+  color: var(--v2-lu-text);
+
+  .is-bumped {
+    color: var(--color-status-success, #8fc97a);
+    font-weight: 600;
+  }
+}
+
+.v2-levelup-preview-total,
+.v2-levelup-preview-prof {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--v2-lu-muted);
+
+  strong {
+    color: var(--v2-lu-highlight);
+  }
+}
+
+.v2-levelup-preview-abilities {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+  margin-top: 0.4rem;
+
+  th {
+    color: var(--v2-lu-muted);
+    font-variant: small-caps;
+    font-weight: 500;
+    padding: 0.2rem 0;
+  }
+
+  td {
+    text-align: center;
+    padding: 0.25rem 0.15rem;
+    border-top: 1px solid rgba(216, 178, 90, 0.18);
+    color: var(--v2-lu-text);
+
+    .ability-mod {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--v2-lu-muted);
+    }
+
+    &.is-bumped {
+      color: var(--color-status-success, #8fc97a);
+    }
+  }
+}
+
+.v2-levelup-preview-grants {
+  margin-top: 0.4rem;
+  border-top: 1px solid rgba(216, 178, 90, 0.18);
+  padding-top: 0.4rem;
+
+  .v2-levelup-preview-grants-heading {
+    margin: 0 0 0.25rem;
+    font-size: 0.78rem;
+    color: var(--v2-lu-muted);
+    font-variant: small-caps;
+    letter-spacing: 0.04em;
+  }
+
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+
+    li {
+      font-size: 0.85rem;
+      color: var(--v2-lu-text);
+    }
+  }
+}
+
+// ─── Footer (Cancel + Accept) ──────────────────────────────────────
+.v2-levelup-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  padding: 0 clamp(0.4rem, 0.6vw, 0.7rem);
+}
+
+.v2-levelup-cancel,
+.v2-levelup-accept {
+  padding: 0.55rem 1.4rem;
+  border-radius: 6px;
+  border: 1px solid var(--v2-lu-border);
+  font: inherit;
+  font-variant: small-caps;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: opacity 120ms ease;
+}
+
+.v2-levelup-cancel {
+  background: transparent;
+  color: var(--v2-lu-muted);
+
+  &:hover {
+    color: var(--v2-lu-highlight);
+  }
+}
+
+.v2-levelup-accept {
+  background: linear-gradient(180deg, #c69b48 0%, #8a6f3a 100%);
+  color: #1a130b;
+  font-weight: 600;
+  border-color: var(--v2-lu-accent);
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  &:not(:disabled):hover {
+    filter: brightness(1.1);
+  }
+}

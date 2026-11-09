@@ -1,13 +1,26 @@
 export const BASE_SCORES = {
   STR: 18,
   DEX: 14,
-  CON: 14,
-  INT: 10,
-  WIS: 12,
+  CON: 12,
+  INT: 8,
+  WIS: 10,
   CHA: 14,
 };
 
-export const CLASS_LEVEL = 6;
+// Class levels indexed by class id. Total level (used for proficiency bonus
+// per 5e multiclass rules) is the sum.
+export const CLASS_LEVELS = {
+  paladin: 6,
+  sorcerer: 3,
+};
+
+export const totalLevelFor = (classLevels = CLASS_LEVELS) =>
+  Object.values(classLevels).reduce((sum, lvl) => sum + (lvl ?? 0), 0);
+
+// Back-compat: previously `CLASS_LEVEL` was a single number; some places
+// still want the Paladin level specifically (e.g., spellbook prepared limit).
+export const CLASS_LEVEL = CLASS_LEVELS.paladin;
+export const TOTAL_LEVEL = totalLevelFor(CLASS_LEVELS);
 export const SPELL_CASTING_ABILITY = "CHA";
 
 export const abilityModifier = (score) => Math.floor((score - 10) / 2);
@@ -15,7 +28,11 @@ export const proficiencyBonusFor = (level) => Math.floor((level - 1) / 4) + 2;
 
 const ABILITY_KEYS = Object.keys(BASE_SCORES);
 
-export const computeDerived = (baseScores, abilityScoreModifiers = {}) => {
+export const computeDerived = (
+  baseScores,
+  abilityScoreModifiers = {},
+  classLevels = CLASS_LEVELS,
+) => {
   const effectiveScores = Object.fromEntries(
     ABILITY_KEYS.map((key) => [
       key,
@@ -25,7 +42,7 @@ export const computeDerived = (baseScores, abilityScoreModifiers = {}) => {
   const modifiers = Object.fromEntries(
     ABILITY_KEYS.map((key) => [key, abilityModifier(effectiveScores[key])]),
   );
-  const proficiencyBonus = proficiencyBonusFor(CLASS_LEVEL);
+  const proficiencyBonus = proficiencyBonusFor(totalLevelFor(classLevels));
   const spellAttack = modifiers[SPELL_CASTING_ABILITY] + proficiencyBonus;
   const spellDc = 8 + modifiers[SPELL_CASTING_ABILITY] + proficiencyBonus;
   const tokenValues = {
@@ -38,6 +55,8 @@ export const computeDerived = (baseScores, abilityScoreModifiers = {}) => {
     PROF: proficiencyBonus,
     SPELL_ATK: spellAttack,
     SPELL_DC: spellDc,
+    STR_ATK: modifiers.STR + proficiencyBonus,
+    DEX_ATK: modifiers.DEX + proficiencyBonus,
   };
   return {
     effectiveScores,

@@ -100,6 +100,18 @@ const V2HealthPanel = () => {
 
   useTrackHydration(isHydrated);
 
+  // Listen for HP bumps fired by the level-up flow.
+  useEffect(() => {
+    const handler = (event) => {
+      const amount = Number(event.detail?.amount);
+      if (!Number.isFinite(amount) || amount === 0) return;
+      setMaxHp((current) => Math.max(1, current + amount));
+      setCurrentHp((current) => current + amount);
+    };
+    window.addEventListener("v2:hp-add-max", handler);
+    return () => window.removeEventListener("v2:hp-add-max", handler);
+  }, []);
+
   usePersistedDebounce({
     enabled: isHydrated,
     url: `/api/state/${PERSISTED_CHARACTER_ID}`,

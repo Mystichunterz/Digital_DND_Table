@@ -1,6 +1,7 @@
 import HasteIcon from "../../assets/actions/items/POT_Potion_of_Speed_Unfaded_Icon.png";
 import LethargicIcon from "../../assets/actions/spells/Bane_Unfaded_Icon.webp";
 import AuraIcon from "../../assets/popups/conditions/120px-Aura_of_Protection_Icon.webp.png";
+import BlessIcon from "../../assets/popups/conditions/Spell_Enchantment_Bless.png";
 import CurseIcon from "../../assets/popups/features/120px-Bestow_Curse_Debuff_Ability_Icon.webp.png";
 
 const evalEffect = (effect, context) =>
@@ -39,6 +40,21 @@ export const CONDITIONS = {
     effects: {
       noActions: true,
       noMovement: true,
+    },
+    onExpire: null,
+  },
+  "seras-benevolence": {
+    id: "seras-benevolence",
+    title: "Sera's Benevolence",
+    subtitle: "Divine Blessing",
+    icon: BlessIcon,
+    permanent: true,
+    text:
+      "Sera's favor sharpens your reflexes. Your **Dexterity** score is " +
+      "increased by **2**, raising every check, save, and attack that draws " +
+      "on agility.",
+    effects: {
+      abilityScoreModifiers: { DEX: 2 },
     },
     onExpire: null,
   },

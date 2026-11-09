@@ -12,6 +12,8 @@ export const TOKEN_LABELS = {
   PROF: "Proficiency Bonus",
   SPELL_ATK: "Spell Attack",
   SPELL_DC: "Spell Save DC",
+  STR_ATK: "Strength Attack Bonus",
+  DEX_ATK: "Dexterity Attack Bonus",
 };
 
 export const substituteTokens = (formula, tokenValues = DEFAULT_TOKEN_VALUES) => {

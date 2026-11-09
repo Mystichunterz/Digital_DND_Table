@@ -1975,14 +1975,18 @@ const V2ActionsPanel = () => {
                         title="Spell Attack Modifier"
                       >
                         <img src={SpellSlotIcon} alt="" draggable={false} />
-                        <strong>{activeSpellbookConfig.spellAttackMod}</strong>
+                        <strong>
+                          {tokenValues.SPELL_ATK >= 0
+                            ? `+${tokenValues.SPELL_ATK}`
+                            : `${tokenValues.SPELL_ATK}`}
+                        </strong>
                       </span>
                       <span
                         className="v2-spellbook-stat-pill"
                         title="Spell Save DC"
                       >
                         <span className="v2-spellbook-stat-glyph">DC</span>
-                        <strong>{activeSpellbookConfig.spellSaveDC}</strong>
+                        <strong>{tokenValues.SPELL_DC}</strong>
                       </span>
                     </div>
                   </div>

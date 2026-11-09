@@ -24,11 +24,11 @@ const companionsData = [
     attacks: [
       {
         name: "Otherworldly Slam",
-        bonus: "+3",
-        damage: "1d8 + 2",
+        bonus: "+{SPELL_ATK}",
+        damage: "1d8 + {CHA}",
         type: "Psychic",
         notes:
-          "Melee Attack Roll: bonus equals Sariel's spell-attack modifier, reach 5 ft. Hit: 1d8 + 2 psychic (Celestial) damage.",
+          "Melee Attack Roll: bonus equals Sariel's spell-attack modifier, reach 5 ft. Hit: 1d8 + Sariel's CHA modifier psychic (Celestial) damage.",
       },
     ],
     traits: [

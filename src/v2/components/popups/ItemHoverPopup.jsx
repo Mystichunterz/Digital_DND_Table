@@ -1,5 +1,7 @@
 import Popup from "./Popup";
 import AcIcon from "../../../assets/layout/left_display/AC_Icon.png";
+import { useCharacterStats } from "../../state/CharacterStatsContext";
+import { substituteTokens } from "../../data/formulas";
 import "../../styles/components/popups/item-hover-popup.scss";
 
 const RARITY_LABEL = {
@@ -33,9 +35,12 @@ const ItemHoverPopup = ({
   onPinChange,
   positionPreference = "horizontal",
 }) => {
+  const { tokenValues } = useCharacterStats();
   const subtitle = buildSubtitle(item);
   const rarityClass = RARITY_CLASS[item.rarity] ?? "";
   const hero = item.hero ?? null;
+  const heroHeadline = substituteTokens(hero?.headline ?? "", tokenValues);
+  const heroFormula = substituteTokens(hero?.formula ?? "", tokenValues);
   const properties = Array.isArray(item.properties) ? item.properties : [];
   const notes = Array.isArray(item.notes) ? item.notes : [];
 
@@ -85,13 +90,13 @@ const ItemHoverPopup = ({
 
         {hero?.kind === "effect" && (
           <div className="item-hover-popup-hero is-effect">
-            {hero.headline && (
+            {heroHeadline && (
               <p className="item-hover-popup-effect-headline">
-                {hero.headline}
+                {heroHeadline}
               </p>
             )}
-            {hero.formula && (
-              <p className="item-hover-popup-effect-formula">{hero.formula}</p>
+            {heroFormula && (
+              <p className="item-hover-popup-effect-formula">{heroFormula}</p>
             )}
           </div>
         )}

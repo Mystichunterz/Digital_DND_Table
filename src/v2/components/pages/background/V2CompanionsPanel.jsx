@@ -1,7 +1,10 @@
 import InformationPopup from "../../popups/InformationPopup";
 import companionsData from "../../../data/companionsData";
+import { useCharacterStats } from "../../../state/CharacterStatsContext";
+import { substituteTokens } from "../../../data/formulas";
 
 const V2CompanionsPanel = () => {
+  const { tokenValues } = useCharacterStats();
   return (
     <article className="v2-overview-panel v2-background-panel v2-companions-panel">
       <header className="v2-overview-panel-header">
@@ -86,27 +89,37 @@ const V2CompanionsPanel = () => {
                 <section className="v2-companion-section">
                   <h4>Attacks</h4>
                   <ul className="v2-companion-attack-list">
-                    {companion.attacks.map((attack) => (
-                      <InformationPopup
-                        key={attack.name}
-                        title={attack.name}
-                        subtitle={`${attack.bonus} to hit · ${attack.damage} ${attack.type}`}
-                        description={attack.notes}
-                        positionPreference="vertical"
-                      >
-                        <li className="v2-companion-attack">
-                          <span className="v2-companion-attack-name">
-                            {attack.name}
-                          </span>
-                          <span className="v2-companion-attack-bonus">
-                            {attack.bonus}
-                          </span>
-                          <span className="v2-companion-attack-damage">
-                            {attack.damage} {attack.type.toLowerCase()}
-                          </span>
-                        </li>
-                      </InformationPopup>
-                    ))}
+                    {companion.attacks.map((attack) => {
+                      const resolvedBonus = substituteTokens(
+                        attack.bonus,
+                        tokenValues,
+                      );
+                      const resolvedDamage = substituteTokens(
+                        attack.damage,
+                        tokenValues,
+                      );
+                      return (
+                        <InformationPopup
+                          key={attack.name}
+                          title={attack.name}
+                          subtitle={`${resolvedBonus} to hit · ${resolvedDamage} ${attack.type}`}
+                          description={attack.notes}
+                          positionPreference="vertical"
+                        >
+                          <li className="v2-companion-attack">
+                            <span className="v2-companion-attack-name">
+                              {attack.name}
+                            </span>
+                            <span className="v2-companion-attack-bonus">
+                              {resolvedBonus}
+                            </span>
+                            <span className="v2-companion-attack-damage">
+                              {resolvedDamage} {attack.type.toLowerCase()}
+                            </span>
+                          </li>
+                        </InformationPopup>
+                      );
+                    })}
                   </ul>
                 </section>
               )}
