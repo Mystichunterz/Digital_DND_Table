@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useCharacterStateHydration } from "@/state/useCharacterStateHydration";
+import { mergeIntoCharacterDocument } from "@/state/characterStore";
 import { PERSIST_DEBOUNCE_MS } from "./constants";
 import { characterStateUrl } from "@/api/characterState";
 import { patchMoodboardItems } from "@/api/moodboard";
@@ -24,6 +25,11 @@ export const useMoodboardPersistence = ({ characterId, items, onHydrate }) => {
     }
 
     pendingItemsRef.current = items;
+    // The board saves itself (it has its own status line and size
+    // checks), so tell the shared store what it now holds — otherwise
+    // coming back to this tab would restore the board as it was when the
+    // page loaded.
+    mergeIntoCharacterDocument({ moodboard: { items } });
     setSaveStatus((current) =>
       current.kind === "error" ? current : { kind: "pending", message: "" },
     );

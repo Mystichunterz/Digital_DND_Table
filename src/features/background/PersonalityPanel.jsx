@@ -1,9 +1,20 @@
 import { useState } from "react";
 import AutoGrowTextarea from "./AutoGrowTextarea";
-import { personalityData as defaultPersonalityData } from "@/data/character/background";
+import { personalityData as sarielPersonalityData } from "@/data/character/background";
+import { IS_BUILT_IN_CHARACTER } from "@/state/slices";
 import { characterStateUrl } from "@/api/characterState";
 import { usePersistedDebounce } from "@/state/usePersistedDebounce";
 import { useCharacterStateHydration } from "@/state/useCharacterStateHydration";
+
+// The four headings are the same for everyone; only the built-in
+// character starts with entries under them.
+const defaultPersonalityData = IS_BUILT_IN_CHARACTER
+  ? sarielPersonalityData
+  : sarielPersonalityData.map((group) => ({
+      key: group.key,
+      label: group.label,
+      items: [],
+    }));
 
 const cloneDefaults = () =>
   defaultPersonalityData.map((group) => ({
