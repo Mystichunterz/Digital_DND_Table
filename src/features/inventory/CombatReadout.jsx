@@ -1,73 +1,63 @@
-import SlotTile from "./SlotTile";
+// The weapon slots with the numbers they produce: to-hit and damage for
+// the melee and ranged weapons, and the armour class in between.
+const WeaponStats = ({ label, profile, emptyText }) => (
+  <div className="combat-stats">
+    <span className="combat-label">{label}</span>
+    {profile ? (
+      <>
+        <span className="combat-value">{profile.attack}</span>
+        <span className="combat-detail">
+          {profile.damage}
+          {profile.damageType && ` ${profile.damageType}`}
+        </span>
+        {(profile.isTwoHanded || profile.range) && (
+          <span className="combat-note">
+            {profile.isTwoHanded ? "Two-handed" : profile.range}
+          </span>
+        )}
+      </>
+    ) : (
+      <span className="combat-detail is-empty">{emptyText}</span>
+    )}
+  </div>
+);
 
-const WEAPON_STATS = {
-  longsword: { attack: "+6", damage: "1d10+3", type: "slashing" },
-  spear: { attack: "+6", damage: "1d8+3", type: "piercing" },
-  javelin: { attack: "+6", damage: "1d6+3", type: "piercing" },
-  shield: { attack: "—", damage: "—", type: "" },
-};
+const CombatReadout = ({ combat, mainHandTile, offHandTile, rangedTile }) => (
+  <section className="combat-readout" aria-label="Weapons and armour class">
+    <div className="combat-tile">
+      {mainHandTile}
+      <WeaponStats label="Melee" profile={combat.melee} emptyText="Unarmed" />
+    </div>
 
-const renderStats = (item) => {
-  if (!item) return { attack: "+0", damage: "—", type: "" };
-  return WEAPON_STATS[item.id] ?? { attack: "+0", damage: "—", type: "" };
-};
-
-const CombatReadout = ({ mainHand, offHand, ranged, armorClass = 18 }) => {
-  const meleeStats = renderStats(mainHand);
-  const rangedStats = renderStats(ranged);
-
-  return (
-    <section className="combat-readout" aria-label="Combat readout">
-      <div className="combat-tile is-melee">
-        <SlotTile
-          item={mainHand}
-          slotLabel="Main hand"
-          slotGlyph="⚔"
-          size="large"
-          equippedBy={mainHand ? "Sariel" : null}
-        />
-        <div className="combat-tile-body">
-          <span className="combat-tile-label">Melee</span>
-          <span className="combat-tile-value">{meleeStats.attack}</span>
-          <span className="combat-tile-detail">{meleeStats.damage}</span>
-        </div>
+    <div className="combat-tile is-offhand">
+      {offHandTile}
+      <div className="combat-stats">
+        <span className="combat-label">Off hand</span>
+        <span className="combat-detail">
+          {combat.offHandText ?? <span className="is-empty">Free</span>}
+        </span>
       </div>
+    </div>
 
-      <div className="combat-tile is-ac">
-        <div className="combat-ac-shield" aria-hidden="true">
-          <span className="combat-ac-value">{armorClass}</span>
-        </div>
-        <span className="combat-tile-label">AC</span>
+    <div className="combat-tile">
+      {rangedTile}
+      <WeaponStats label="Ranged" profile={combat.ranged} emptyText="None" />
+    </div>
+
+    <div
+      className="combat-tile is-ac"
+      title={
+        combat.armorSources.length > 0
+          ? `Armour Class from ${combat.armorSources.join(" + ")}`
+          : "Armour Class from the sheet"
+      }
+    >
+      <div className="combat-ac-shield" aria-hidden="true">
+        <span className="combat-ac-value">{combat.armorClass}</span>
       </div>
-
-      <div className="combat-tile is-ranged">
-        <SlotTile
-          item={ranged}
-          slotLabel="Ranged"
-          slotGlyph="🏹"
-          size="large"
-          equippedBy={ranged ? "Sariel" : null}
-        />
-        <div className="combat-tile-body">
-          <span className="combat-tile-label">Ranged</span>
-          <span className="combat-tile-value">{rangedStats.attack}</span>
-          <span className="combat-tile-detail">{rangedStats.damage}</span>
-        </div>
-      </div>
-
-      {offHand !== undefined && offHand !== null && (
-        <div className="combat-tile is-offhand">
-          <SlotTile
-            item={offHand}
-            slotLabel="Off hand"
-            slotGlyph="◐"
-            size="medium"
-            equippedBy="Sariel"
-          />
-        </div>
-      )}
-    </section>
-  );
-};
+      <span className="combat-label">Armour Class</span>
+    </div>
+  </section>
+);
 
 export default CombatReadout;

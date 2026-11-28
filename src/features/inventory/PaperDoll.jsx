@@ -1,70 +1,85 @@
+import Sariel_PFP from "@/assets/layout/left_display/sariel_pfp.png";
+import { EQUIPMENT_SLOTS, slotsForItem } from "@/state/inventory";
+import { IS_BUILT_IN_CHARACTER } from "@/state/slices";
 import SlotTile from "./SlotTile";
 import CombatReadout from "./CombatReadout";
 
-const LEFT_RAIL = [
-  { id: "head", label: "Head", glyph: "H" },
-  { id: "chest", label: "Chest", glyph: "C" },
-  { id: "gloves", label: "Gloves", glyph: "G" },
-  { id: "boots", label: "Boots", glyph: "B" },
-  { id: "cloak", label: "Cloak", glyph: "K" },
-];
+const LEFT_RAIL = ["head", "chest", "gloves", "boots", "cloak"];
+const RIGHT_RAIL = ["amulet", "ring1", "ring2", "trinket"];
+const SLOT_LABELS = Object.fromEntries(
+  EQUIPMENT_SLOTS.map((slot) => [slot.id, slot.label]),
+);
 
-const RIGHT_RAIL = [
-  { id: "amulet", label: "Amulet", glyph: "A" },
-  { id: "ring1", label: "Ring", glyph: "R" },
-  { id: "ring2", label: "Ring", glyph: "R" },
-  { id: "trinket", label: "Trinket", glyph: "T" },
-];
+const PORTRAIT = IS_BUILT_IN_CHARACTER ? Sariel_PFP : null;
 
-const PaperDoll = ({ equipped = {}, itemById = {} }) => {
-  const itemFor = (slotId) => itemById[equipped[slotId]] ?? null;
+// What the character is wearing: armour and accessory slots either side
+// of the portrait, weapons and the combat numbers underneath.
+const PaperDoll = ({
+  characterName,
+  equipped,
+  catalog,
+  selectedId,
+  draggedItem,
+  onSelect,
+  onUnequip,
+  onEquipToSlot,
+  onDragStart,
+  onDragEnd,
+  combat,
+}) => {
+  const droppableSlots = draggedItem ? slotsForItem(draggedItem) : [];
+
+  const renderSlot = (slotId, size = "small") => {
+    const item = catalog[equipped[slotId]] ?? null;
+    const canDrop = droppableSlots.includes(slotId);
+
+    return (
+      <SlotTile
+        key={slotId}
+        slotId={slotId}
+        slotLabel={SLOT_LABELS[slotId]}
+        size={size}
+        item={item}
+        equippedBy={item ? characterName : null}
+        isSelected={Boolean(item) && item.id === selectedId}
+        isDropTarget={canDrop}
+        onSelect={onSelect}
+        onActivate={() => onUnequip(slotId)}
+        onDragStart={onDragStart}
+        onDragEnd={onDragEnd}
+        onDragOver={() => canDrop}
+        onDrop={
+          canDrop ? () => onEquipToSlot(draggedItem.id, slotId) : undefined
+        }
+      />
+    );
+  };
 
   return (
     <article className="panel inventory-doll-panel">
       <div className="doll-stage">
-        <div className="doll-rail is-left" aria-label="Armor slots">
-          {LEFT_RAIL.map((slot) => {
-            const item = itemFor(slot.id);
-            return (
-              <SlotTile
-                key={slot.id}
-                slotLabel={slot.label}
-                slotGlyph={slot.glyph}
-                size="small"
-                item={item}
-                equippedBy={item ? "Sariel" : null}
-              />
-            );
-          })}
+        <div className="doll-rail is-left" aria-label="Armour slots">
+          {LEFT_RAIL.map((slotId) => renderSlot(slotId))}
         </div>
 
         <div className="doll-portrait" aria-hidden="true">
-          <div className="doll-portrait-frame">
-            <span className="doll-portrait-placeholder">Sariel</span>
-          </div>
+          {PORTRAIT ? (
+            <img src={PORTRAIT} alt="" className="doll-portrait-image" />
+          ) : (
+            <span className="doll-portrait-placeholder">{characterName}</span>
+          )}
         </div>
 
         <div className="doll-rail is-right" aria-label="Accessory slots">
-          {RIGHT_RAIL.map((slot) => {
-            const item = itemFor(slot.id);
-            return (
-              <SlotTile
-                key={slot.id}
-                slotLabel={slot.label}
-                slotGlyph={slot.glyph}
-                size="small"
-                item={item}
-                equippedBy={item ? "Sariel" : null}
-              />
-            );
-          })}
+          {RIGHT_RAIL.map((slotId) => renderSlot(slotId))}
         </div>
       </div>
 
       <CombatReadout
-        mainHand={itemFor("mainHand")}
-        offHand={itemFor("offHand")}
-        ranged={itemFor("ranged")}
+        combat={combat}
+        mainHandTile={renderSlot("mainHand", "large")}
+        offHandTile={renderSlot("offHand", "large")}
+        rangedTile={renderSlot("ranged", "large")}
       />
     </article>
   );

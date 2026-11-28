@@ -8,6 +8,11 @@ import {
 } from "@/data/conditionsCatalog";
 import { useConditions } from "./ConditionsContext";
 import { useSlice } from "./characterStore";
+import {
+  buildItemCatalog,
+  equipmentArmorClass,
+  inventorySlice,
+} from "./inventory";
 import { sheetSlice } from "./slices";
 
 const CharacterStatsContext = createContext(null);
@@ -44,7 +49,23 @@ export const CharacterStatsProvider = ({ children }) => {
     [savingThrowSources],
   );
 
-  const armorClass = sheet.armorClass + sumAcBonus(activeConditions);
+  // Armour class: body armour sets the base when any is worn (otherwise
+  // the sheet's own number stands), then a shield and conditions add to it.
+  const [inventory] = useSlice(inventorySlice);
+  const equipmentAc = useMemo(
+    () =>
+      equipmentArmorClass(
+        inventory,
+        buildItemCatalog(inventory),
+        derived.modifiers.DEX,
+      ),
+    [inventory, derived.modifiers.DEX],
+  );
+  const armorClass =
+    (equipmentAc.base ?? sheet.armorClass) +
+    equipmentAc.bonus +
+    sumAcBonus(activeConditions);
+  const armorClassSources = equipmentAc.sources;
 
   // Accepts a partial sheet or an updater; the result is always re-sanitised
   // so no caller can save an invalid sheet.
@@ -105,6 +126,7 @@ export const CharacterStatsProvider = ({ children }) => {
       baseScores: sheet.abilityScores,
       abilityScoreModifiers,
       armorClass,
+      armorClassSources,
       savingThrowSources,
       savingThrowBonus,
       ...derived,
@@ -116,6 +138,7 @@ export const CharacterStatsProvider = ({ children }) => {
       updateSheet,
       abilityScoreModifiers,
       armorClass,
+      armorClassSources,
       savingThrowSources,
       savingThrowBonus,
       derived,

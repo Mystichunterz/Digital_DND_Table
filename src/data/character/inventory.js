@@ -22,9 +22,13 @@ const ITEMS = [
     stack: 1,
     weight: 3,
     value: 15,
-    description: "+6 to hit · 1d10+3 slashing · Versatile",
+    weapon: {
+      dice: "1d8",
+      versatileDice: "1d10",
+      ability: "STR",
+      damageType: "slashing",
+    },
     subtitle: "Common Martial Weapon",
-    hero: { kind: "effect", headline: "1d10+3 Slashing", formula: "+6 to hit" },
     properties: [{ title: "Versatile", text: "1d10 when wielded two-handed." }],
     flavor: "Standard issue for soldiers of the Emperor's guard.",
     actionType: "Action",
@@ -39,10 +43,15 @@ const ITEMS = [
     stack: 1,
     weight: 3,
     value: 1,
-    description: "+6 to hit · 1d8+3 piercing",
-    subtitle: "Common Martial Weapon",
-    hero: { kind: "effect", headline: "1d8+3 Piercing", formula: "+6 to hit" },
+    weapon: {
+      dice: "1d6",
+      versatileDice: "1d8",
+      ability: "STR",
+      damageType: "piercing",
+    },
+    subtitle: "Common Simple Weapon",
     properties: [
+      { title: "Versatile", text: "1d8 when wielded two-handed." },
       { title: "Thrown", text: "Range 20/60 when thrown one-handed." },
     ],
     actionType: "Action",
@@ -57,13 +66,13 @@ const ITEMS = [
     stack: 6,
     weight: 2,
     value: 0.5,
-    description: "+6 to hit · 1d6+3 piercing · Range 30/120",
-    subtitle: "Common Thrown Weapon",
-    hero: {
-      kind: "effect",
-      headline: "1d6+3 Piercing",
-      formula: "+6 · Range 30/120 ft.",
+    weapon: {
+      dice: "1d6",
+      ability: "STR",
+      damageType: "piercing",
+      range: "30/120 ft.",
     },
+    subtitle: "Common Thrown Weapon",
     flavor: "A bundle of slim shafts, fletched for the throw.",
     actionType: "Action",
   },
@@ -79,6 +88,7 @@ const ITEMS = [
     value: 2000,
     description: "AC 18 · Disadvantage on Stealth · Crits cannot land",
     subtitle: "Rare Heavy Armour",
+    armor: { ac: 18, type: "heavy" },
     hero: { kind: "ac", value: 18 },
     properties: [
       {
@@ -103,6 +113,7 @@ const ITEMS = [
     value: 75,
     description: "Backup heavy armor · AC 16",
     subtitle: "Common Heavy Armour",
+    armor: { ac: 16, type: "heavy" },
     hero: { kind: "ac", value: 16 },
     properties: [{ title: "Disadvantage", text: "on Stealth checks." }],
     flavor: "Chain links oiled and dark — kept against the day plate fails.",
@@ -120,6 +131,7 @@ const ITEMS = [
     value: 10,
     description: "+2 AC",
     subtitle: "Common Off-Hand",
+    acBonus: 2,
     hero: { kind: "effect", headline: "+2 Armour Class", formula: "Off-hand" },
   },
   {
@@ -228,16 +240,14 @@ const ITEMS = [
   },
   {
     id: "gold-pouch",
-    name: "Gold Pouch",
+    name: "Coin Pouch",
     short: "GP",
     category: "Misc",
     rarity: "common",
-    stack: 860,
-    weight: 17.2,
-    value: 860,
-    description: "860 gold pieces",
+    stack: 1,
+    weight: 0,
+    isCoinPouch: true,
     subtitle: "Coin",
-    hero: { kind: "effect", headline: "860 gp" },
     flavor: "Heavier than it looks.",
   },
 ];
@@ -247,14 +257,18 @@ export const SARIEL_ITEMS = ITEMS.map((item) => ({
   icon: iconByKey[item.id] ?? null,
 }));
 
+// The sheet lists the shield under backup equipment: she fights
+// two-handed, which is where the longsword's 1d10 and AC 18 come from.
 export const SARIEL_EQUIPPED = {
   chest: "adamantine-plate",
   mainHand: "longsword",
-  offHand: "shield",
   ranged: "javelin",
 };
 
-export const SARIEL_WEIGHT = {
-  current: 153.5,
-  max: 240,
+// Icons a custom item can borrow, keyed by category.
+export const FALLBACK_ICONS = {
+  Weapons: iconByKey.longsword ?? null,
+  Armor: iconByKey["chain-mail"] ?? null,
+  Consumables: iconByKey["potion-misc"] ?? null,
+  Misc: null,
 };

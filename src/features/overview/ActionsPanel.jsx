@@ -18,6 +18,8 @@ import { useConditions } from "@/state/ConditionsContext";
 import { useSlice } from "@/state/characterStore";
 import { useCharacterStats } from "@/state/CharacterStatsContext";
 import { useHealth } from "@/state/useHealth";
+import { useInventory } from "@/state/inventory";
+import { restCompanions } from "@/state/companions";
 import { ResourceBar, RestControls } from "./ResourcePips";
 import {
   PREPARED_TAB_LABELS_BY_CLASS,
@@ -103,6 +105,17 @@ const ActionsPanel = () => {
   const { activeConditions, applyCondition, tickConditions } = useConditions();
   const { tokenValues } = useCharacterStats();
   const { restoreToFull: restoreHealthToFull } = useHealth();
+  const {
+    inventory,
+    catalog: inventoryCatalog,
+    adjustQuantity: adjustInventoryQuantity,
+  } = useInventory();
+  // A tile for something carried (javelins, potions) counts what is in
+  // the bag; other tiles keep the number written in the manifest.
+  const quantityFor = (item) =>
+    inventoryCatalog[item.id]
+      ? (inventory.quantities[item.id] ?? 0)
+      : item.quantity;
   const extraActions = sumExtraActions(activeConditions);
   const { settings: combatSettings, updateSettings: updateCombatSettings } =
     useCombatSettings();
@@ -184,6 +197,7 @@ const ActionsPanel = () => {
   const handleLongRest = () => {
     restoreLongRestResources();
     restoreHealthToFull();
+    restCompanions();
   };
 
   const resetResourceDefaults = () => {
@@ -272,6 +286,11 @@ const ActionsPanel = () => {
 
     consumeForAction(item);
 
+    // Throwing the javelin or drinking the potion takes it out of the bag.
+    if (inventoryCatalog[item.id] && (inventory.quantities[item.id] ?? 0) > 0) {
+      adjustInventoryQuantity(item.id, -1);
+    }
+
     if (item.applies?.condition) {
       applyCondition(item.applies.condition, item.applies.durationTurns);
 
@@ -327,6 +346,7 @@ const ActionsPanel = () => {
           isDragging={isDragging}
           isDropTarget={isDropTarget}
           isGwmActive={isGwmActive}
+          quantity={quantityFor(item)}
           preparedSpellIds={preparedSpellIds}
           resources={resources}
           canDropInSection={canDropInSection}

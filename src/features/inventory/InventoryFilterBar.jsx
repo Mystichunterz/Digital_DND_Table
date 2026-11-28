@@ -7,6 +7,7 @@ const InventoryFilterBar = ({
   onSearchChange,
   currentWeight,
   maxWeight,
+  onAddItem,
 }) => {
   const ratio = maxWeight > 0 ? Math.min(currentWeight / maxWeight, 1) : 0;
   const tone =
@@ -53,9 +54,10 @@ const InventoryFilterBar = ({
       <div
         className={`inventory-weight ${tone}`}
         aria-label={`Carrying ${currentWeight} of ${maxWeight} pounds`}
+        title="Weight carried / carrying capacity (Strength × 15)"
       >
         <span className="inventory-weight-readout">
-          {currentWeight} / {maxWeight}
+          {currentWeight} / {maxWeight} lb
         </span>
         <div className="inventory-weight-track" aria-hidden="true">
           <div
@@ -64,6 +66,16 @@ const InventoryFilterBar = ({
           />
         </div>
       </div>
+
+      {onAddItem && (
+        <button
+          type="button"
+          className="inventory-add-button"
+          onClick={onAddItem}
+        >
+          + Add item
+        </button>
+      )}
     </header>
   );
 };
