@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 const SORT_OPTIONS = [
   { value: "updated", label: "Last modified" },
@@ -28,10 +28,19 @@ const matchesSearch = (note, query) => {
   return haystack.includes(query);
 };
 
+// A cleared (or all-whitespace) title shows, and sorts, as "Untitled".
+const displayTitle = (note) => note.title.trim() || "Untitled";
+
 const sortNotes = (notes, sortBy) => {
   const copy = [...notes];
   if (sortBy === "title") {
-    copy.sort((a, b) => a.title.localeCompare(b.title));
+    // Numeric, so "Session 2" comes before "Session 10".
+    copy.sort((a, b) =>
+      displayTitle(a).localeCompare(displayTitle(b), undefined, {
+        numeric: true,
+        sensitivity: "base",
+      }),
+    );
   } else {
     copy.sort((a, b) => (b[sortBy] || "").localeCompare(a[sortBy] || ""));
   }
@@ -51,16 +60,26 @@ const Sidebar = ({ notes, selectedId, onSelect, onCreate, loading }) => {
     return Array.from(set).sort();
   }, [notes]);
 
+  // The filtered tag can disappear (the last note carrying it is retagged or
+  // deleted), and with no tags left the filter row is not even rendered.
+  // Fall back to "All" rather than leave an empty list nobody can reset.
+  const activeTag =
+    tagFilter !== null && allTags.includes(tagFilter) ? tagFilter : null;
+
+  useEffect(() => {
+    if (tagFilter !== null && activeTag === null) setTagFilter(null);
+  }, [tagFilter, activeTag]);
+
   const normalizedQuery = searchQuery.trim().toLowerCase();
 
   const visible = useMemo(() => {
     let list = notes;
-    if (tagFilter) list = list.filter((n) => n.tags.includes(tagFilter));
+    if (activeTag) list = list.filter((n) => n.tags.includes(activeTag));
     if (normalizedQuery) {
       list = list.filter((n) => matchesSearch(n, normalizedQuery));
     }
     return sortNotes(list, sortBy);
-  }, [notes, tagFilter, normalizedQuery, sortBy]);
+  }, [notes, activeTag, normalizedQuery, sortBy]);
 
   return (
     <aside className="journal-sidebar">
@@ -113,7 +132,7 @@ const Sidebar = ({ notes, selectedId, onSelect, onCreate, loading }) => {
           <button
             type="button"
             className={`journal-tag-chip ${
-              tagFilter === null ? "is-active" : ""
+              activeTag === null ? "is-active" : ""
             }`}
             onClick={() => setTagFilter(null)}
           >
@@ -124,9 +143,9 @@ const Sidebar = ({ notes, selectedId, onSelect, onCreate, loading }) => {
               key={tag}
               type="button"
               className={`journal-tag-chip ${
-                tagFilter === tag ? "is-active" : ""
+                activeTag === tag ? "is-active" : ""
               }`}
-              onClick={() => setTagFilter(tagFilter === tag ? null : tag)}
+              onClick={() => setTagFilter(activeTag === tag ? null : tag)}
             >
               {tag}
             </button>
@@ -141,7 +160,7 @@ const Sidebar = ({ notes, selectedId, onSelect, onCreate, loading }) => {
         </div>
       ) : visible.length === 0 ? (
         <p className="journal-empty">
-          {normalizedQuery || tagFilter
+          {normalizedQuery || activeTag
             ? "No entries match."
             : "No entries yet. Press + New to begin."}
         </p>
@@ -157,9 +176,7 @@ const Sidebar = ({ notes, selectedId, onSelect, onCreate, loading }) => {
               }`}
               onClick={() => onSelect(note.id)}
             >
-              <div className="journal-note-row-title">
-                {note.title || "Untitled"}
-              </div>
+              <div className="journal-note-row-title">{displayTitle(note)}</div>
               <div className="journal-note-row-meta">
                 {note.tags[0] ? (
                   <span className="journal-tag-chip is-mini">

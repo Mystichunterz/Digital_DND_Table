@@ -15,9 +15,10 @@
 }
 
 .journal-sidebar {
-  width: 22rem;
-  min-width: 18rem;
-  max-width: 26rem;
+  // Share the row with the note pane rather than hold a fixed 22rem: on a
+  // 1280px-wide window that left the note header too narrow for its buttons.
+  flex: 0 0 clamp(16rem, 30%, 22rem);
+  min-width: 0;
   display: flex;
   flex-direction: column;
   background: rgba(20, 16, 12, 0.85);
@@ -110,6 +111,20 @@
     display: flex;
     flex-wrap: wrap;
     gap: 0.3rem;
+    // Three and a half rows of chips, then scroll, so a long tag list can't
+    // squeeze the note list out of a short window. The eight preset tags fit
+    // in three rows; the half row hints that there is more to scroll to.
+    flex: 0 0 auto;
+    max-height: 7.1rem;
+    overflow-y: auto;
+
+    .journal-tag-chip {
+      display: inline-block;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
   }
 }
 

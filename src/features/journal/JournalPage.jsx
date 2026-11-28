@@ -33,14 +33,14 @@ const JournalPage = () => {
       />
       <section className="journal-main">
         {state.globalError ? (
-          <div
+          <button
+            type="button"
             className="journal-error"
             onClick={actions.dismissError}
-            role="button"
-            tabIndex={0}
+            title="Dismiss"
           >
             {state.globalError}
-          </div>
+          </button>
         ) : null}
         <NotePane
           note={selectedNote}

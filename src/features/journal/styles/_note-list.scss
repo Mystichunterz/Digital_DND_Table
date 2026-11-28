@@ -53,7 +53,17 @@
     color: #b59c66;
   }
 
+  .journal-note-row-meta .journal-tag-chip {
+    display: inline-block;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   .journal-note-row-time {
     margin-left: auto;
+    flex: 0 0 auto;
+    white-space: nowrap;
   }
 }

@@ -7,11 +7,15 @@
 }
 
 .journal-error {
+  width: 100%;
   background: var(--color-status-error-bg);
   color: var(--color-accent-gold-light);
   padding: 0.5rem 0.8rem;
   border-radius: 0.3rem;
   border: 1px solid var(--color-accent-gold);
+  font-family: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 
@@ -38,6 +42,9 @@
 .journal-title-input-wrap {
   position: relative;
   flex: 1;
+  // Let the title give way before the buttons beside it; an input's default
+  // minimum width used to push Delete out of the header on laptop screens.
+  min-width: 0;
   display: flex;
   align-items: center;
 
@@ -76,6 +83,8 @@
 
 .journal-title-input {
   flex: 1;
+  min-width: 0;
+  text-overflow: ellipsis;
   background: transparent;
   border: 1px solid transparent;
   border-bottom: 1px dotted rgba(var(--color-accent-gold-rgb), 0.45);
@@ -125,6 +134,7 @@
 
 .journal-note-actions {
   display: flex;
+  flex: 0 0 auto;
   gap: var(--space-sm);
   align-items: center;
 }
@@ -240,5 +250,11 @@
         cursor: not-allowed;
       }
     }
+  }
+
+  .journal-tag-problem {
+    color: var(--color-status-error-text);
+    font-size: 0.85rem;
+    font-style: italic;
   }
 }
