@@ -14,6 +14,8 @@ const DEFAULT_COMBAT_SETTINGS = {
   rollLocally: true,
   // Advantage / disadvantage applied to the next attack rolls.
   rollMode: "normal",
+  // Great Weapon Master's −5 to hit / +10 damage is switched on.
+  gwm: false,
   // Sariel fights two-handed with the Great Weapon Fighting style; the
   // sheet's cheat sheet has her reroll 1s and 2s.
   greatWeaponFighting: IS_BUILT_IN_CHARACTER ? "reroll" : "off",
@@ -33,6 +35,7 @@ export const combatSettingsSlice = defineSlice({
       rollMode: ROLL_MODES.includes(source.rollMode)
         ? source.rollMode
         : DEFAULT_COMBAT_SETTINGS.rollMode,
+      gwm: typeof source.gwm === "boolean" ? source.gwm : false,
       greatWeaponFighting: GWF_MODES.includes(source.greatWeaponFighting)
         ? source.greatWeaponFighting
         : DEFAULT_COMBAT_SETTINGS.greatWeaponFighting,

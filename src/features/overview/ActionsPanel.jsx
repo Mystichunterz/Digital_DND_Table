@@ -100,13 +100,13 @@ const ActionsPanel = () => {
     resetPreparedLimits,
   } = usePreparedSpellsState();
   const { rollToast, setRollToast } = useRollToast();
-  const [isGwmActive, setIsGwmActive] = useState(false);
   const { activeConditions, applyCondition, tickConditions } = useConditions();
   const { tokenValues } = useCharacterStats();
   const { restoreToFull: restoreHealthToFull } = useHealth();
   const extraActions = sumExtraActions(activeConditions);
   const { settings: combatSettings, updateSettings: updateCombatSettings } =
     useCombatSettings();
+  const isGwmActive = combatSettings.gwm;
   const rollEffects = useMemo(
     () => collectRollEffects(activeConditions),
     [activeConditions],
@@ -197,7 +197,7 @@ const ActionsPanel = () => {
     }
 
     if (item.toggle === "gwm") {
-      setIsGwmActive((current) => !current);
+      updateCombatSettings({ gwm: !isGwmActive });
       return;
     }
 
