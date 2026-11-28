@@ -3,8 +3,8 @@ const ManifestTable = ({ manifest, sortedAbilities, isLoading }) => (
     <header>
       <h2>Current Manifest</h2>
       <p>
-        Version {manifest.version} • {manifest.abilities.length} ability
-        {manifest.abilities.length === 1 ? "" : "ies"}
+        Version {manifest.version} • {manifest.abilities.length}{" "}
+        {manifest.abilities.length === 1 ? "ability" : "abilities"}
       </p>
     </header>
 

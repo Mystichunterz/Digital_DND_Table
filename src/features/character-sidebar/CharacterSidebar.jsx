@@ -193,17 +193,9 @@ const CharacterSidebar = () => {
       </div>
 
       <p className="shared-margin subheading">
-        <img
-          src={Left_Curlicue_Icon}
-          alt="Left Curlicue"
-          className="curlicue"
-        />
+        <img src={Left_Curlicue_Icon} alt="" className="curlicue" />
         Conditions
-        <img
-          src={Right_Curlicue_Icon}
-          alt="Right Curlicue"
-          className="curlicue"
-        />
+        <img src={Right_Curlicue_Icon} alt="" className="curlicue" />
       </p>
 
       <div className="conditions shared-margin">
@@ -295,69 +287,61 @@ const CharacterSidebar = () => {
         )}
       </div>
 
-      <p className="shared-margin subheading">
-        <img
-          src={Left_Curlicue_Icon}
-          alt="Left Curlicue"
-          className="curlicue"
-        />
-        Resistances
-        <img
-          src={Right_Curlicue_Icon}
-          alt="Right Curlicue"
-          className="curlicue"
-        />
-      </p>
-      <div className="resistances shared-margin-small">
-        {RESISTANCES.map((resistance) => (
-          <ResistancePopup
-            key={resistance.id}
-            title={resistance.title}
-            rules={resistance.rules}
-            positionPreference="vertical"
-          >
-            <img
-              src={resistance.icon}
-              alt={resistance.label}
-              className="resistance-icon"
-            />
-          </ResistancePopup>
-        ))}
-      </div>
+      {RESISTANCES.length > 0 && (
+        <>
+          <p className="shared-margin subheading">
+            <img src={Left_Curlicue_Icon} alt="" className="curlicue" />
+            Resistances
+            <img src={Right_Curlicue_Icon} alt="" className="curlicue" />
+          </p>
+          <div className="resistances shared-margin-small">
+            {RESISTANCES.map((resistance) => (
+              <ResistancePopup
+                key={resistance.id}
+                title={resistance.title}
+                rules={resistance.rules}
+                positionPreference="vertical"
+              >
+                <img
+                  src={resistance.icon}
+                  alt={resistance.label}
+                  className="resistance-icon"
+                />
+              </ResistancePopup>
+            ))}
+          </div>
+        </>
+      )}
 
-      <p className="shared-margin subheading">
-        <img
-          src={Left_Curlicue_Icon}
-          alt="Left Curlicue"
-          className="curlicue"
-        />
-        Notable Features
-        <img
-          src={Right_Curlicue_Icon}
-          alt="Right Curlicue"
-          className="curlicue"
-        />
-      </p>
-      <div className="features shared-margin">
-        {FEATURES.map((feature, index) => (
-          <FeaturePopup
-            key={index}
-            icon={feature.icon}
-            title={feature.title}
-            subtitle={feature.subtitle}
-            text={feature.text}
-          >
-            <div className="feature-content">
-              <img
-                src={feature.icon}
-                alt={feature.title}
-                className="hover-icon"
-              />
-              <p>{feature.title}</p>
-            </div>
-          </FeaturePopup>
-        ))}
-      </div>
+      {FEATURES.length > 0 && (
+        <>
+          <p className="shared-margin subheading">
+            <img src={Left_Curlicue_Icon} alt="" className="curlicue" />
+            Notable Features
+            <img src={Right_Curlicue_Icon} alt="" className="curlicue" />
+          </p>
+          <div className="features shared-margin">
+            {FEATURES.map((feature, index) => (
+              <FeaturePopup
+                key={index}
+                icon={feature.icon}
+                title={feature.title}
+                subtitle={feature.subtitle}
+                text={feature.text}
+              >
+                <div className="feature-content">
+                  <img
+                    src={feature.icon}
+                    alt={feature.title}
+                    className="hover-icon"
+                  />
+                  <p>{feature.title}</p>
+                </div>
+              </FeaturePopup>
+            ))}
+          </div>
+        </>
+      )}
     </div>
   );
 };

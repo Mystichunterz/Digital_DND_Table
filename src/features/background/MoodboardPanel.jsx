@@ -303,9 +303,11 @@ const MoodboardPanel = () => {
       >
         {items.length === 0 && !isLoading && (
           <p className="moodboard-empty">
-            Drop images here, paste from clipboard, click{" "}
-            <strong>Add Image</strong>, or pick a sticker above to start your
-            board.
+            <span>
+              Drop images here, paste from the clipboard, click{" "}
+              <strong>Add Image</strong>, or pick a sticker above to start your
+              board.
+            </span>
           </p>
         )}
 

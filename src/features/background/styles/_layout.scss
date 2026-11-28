@@ -17,11 +17,24 @@
   overflow: hidden;
 }
 
+// Identity, Personality and Backstory sit at their full height in one
+// scrolling column, rather than three short boxes that each clip and
+// scroll on their own.
 .background-info-stack {
   height: 100%;
   min-height: 0;
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: clamp(0.65rem, 0.9vw, 1.05rem);
-  grid-template-rows: minmax(0, auto) minmax(0, auto) minmax(0, 1fr);
-  overflow: hidden;
+  padding-right: 0.3rem;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-scrollbar-thumb) var(--color-scrollbar-track);
+}
+
+.background-info-stack > .panel {
+  flex: 0 0 auto;
+  min-height: auto;
+  max-height: none;
+  overflow: visible;
 }
