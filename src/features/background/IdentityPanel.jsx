@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import Gold_Star_Icon from "@/assets/layout/left_display/Gold_Star_Icon.png";
+import Gold_Star_Icon from "@/assets/layout/left_display/Gold_Star_Icon.webp";
 import AutoGrowTextarea from "./AutoGrowTextarea";
 import { useSlice } from "@/state/characterStore";
 import { identitySlice, inspirationSlice } from "@/state/slices";

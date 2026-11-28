@@ -27,10 +27,10 @@ export default defineConfig(({ mode }) => {
       },
     },
     build: {
-      // Inline action/item icons (all <10KB) into the JS bundle so they
-      // render at full size on first paint instead of flashing tiny while
-      // their HTTP requests resolve.
-      assetsInlineLimit: 12288,
+      // Icons are emitted as files (Vite still inlines anything under 4 KB).
+      // Inlining all of them as base64 made the entry chunk 600 KB that gzip
+      // could not shrink; tiles have a fixed size, so nothing shifts while
+      // an icon loads, and actionsCatalog warms the cache when idle.
       rollupOptions: {
         output: {
           manualChunks: {

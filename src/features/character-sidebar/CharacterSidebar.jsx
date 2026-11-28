@@ -1,11 +1,11 @@
 import { useMemo, useState } from "react";
 import "./character-sidebar.scss";
-import Sariel_PFP from "@/assets/layout/left_display/sariel_pfp.png";
+import Sariel_PFP from "@/assets/layout/left_display/sariel_pfp.webp";
 import Vengeance_Paladin_Icon from "@/assets/layout/left_display/Class_Paladin_Badge_Icon.png";
 import AC_Icon from "@/assets/layout/left_display/AC_Icon.png";
 import Gold_Icon from "@/assets/layout/left_display/gold_icon.png";
 
-import Star_Icon from "@/assets/layout/left_display/Gold_Star_Icon.png";
+import Star_Icon from "@/assets/layout/left_display/Gold_Star_Icon.webp";
 import Dice_Icon from "@/assets/layout/left_display/Ability_Score_Proficiency_Icon.png";
 
 import resistanceData from "@/data/character/resistances";

@@ -1,4 +1,4 @@
-import Sariel_PFP from "@/assets/layout/left_display/sariel_pfp.png";
+import Sariel_PFP from "@/assets/layout/left_display/sariel_pfp.webp";
 import { EQUIPMENT_SLOTS, slotsForItem } from "@/state/inventory";
 import { IS_BUILT_IN_CHARACTER } from "@/state/slices";
 import SlotTile from "./SlotTile";

@@ -1,6 +1,6 @@
 import D6_Icon from "@/assets/spellcasting/D6_Physical.png";
 import Spell_Save_Icon from "@/assets/spellcasting/Spell_Save_DC_HUD_Icon.png";
-import Gold_Star_Icon from "@/assets/layout/left_display/Gold_Star_Icon.png";
+import Gold_Star_Icon from "@/assets/layout/left_display/Gold_Star_Icon.webp";
 
 import { formatBonus } from "@/lib/rules/core";
 import { useCharacterStats } from "@/state/CharacterStatsContext";

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import Gold_Star_Icon from "@/assets/layout/left_display/Gold_Star_Icon.png";
+import Gold_Star_Icon from "@/assets/layout/left_display/Gold_Star_Icon.webp";
 import Left_Curlicue_Icon from "@/assets/layout/left_display/gold_curl_curlicue_left.svg";
 import Right_Curlicue_Icon from "@/assets/layout/left_display/gold_curl_curlicue_right.svg";
 import AbilityScorePopup from "@/components/popups/AbilityScorePopup";
