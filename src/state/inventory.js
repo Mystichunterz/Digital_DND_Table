@@ -96,10 +96,10 @@ export const sanitizeInventory = (raw) => {
     }
   }
 
-  const knownIds = new Set([
-    ...BUILT_IN_ITEMS.map((item) => item.id),
-    ...custom.map((item) => item.id),
-  ]);
+  const definitions = new Map(
+    [...BUILT_IN_ITEMS, ...custom].map((item) => [item.id, item]),
+  );
+  const knownIds = new Set(definitions.keys());
 
   // Nothing saved yet: start from the data file's stacks.
   const quantities = {};
@@ -126,7 +126,8 @@ export const sanitizeInventory = (raw) => {
     if (
       typeof itemId === "string" &&
       quantities[itemId] > 0 &&
-      !worn.has(itemId)
+      !worn.has(itemId) &&
+      definitions.get(itemId)?.slot === slot.accepts
     ) {
       equipped[slot.id] = itemId;
       worn.add(itemId);
