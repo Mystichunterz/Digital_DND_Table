@@ -250,6 +250,17 @@ const CharacterSidebar = () => {
                   </p>
                 </div>
                 <p>{condition.title}</p>
+                {!isPermanent && (
+                  <button
+                    type="button"
+                    className="condition-remove"
+                    onClick={() => removeCondition(condition.id)}
+                    aria-label={`Remove ${condition.title}`}
+                    title="Remove"
+                  >
+                    ×
+                  </button>
+                )}
               </div>
             </ConditionPopup>
           );

@@ -189,11 +189,11 @@ button.resource-config-reset:hover {
   filter: grayscale(0.7);
 }
 
+// Names wrap onto a second line rather than being cut short.
 .resource-config-label {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
 }
 
 .resource-config-stepper {

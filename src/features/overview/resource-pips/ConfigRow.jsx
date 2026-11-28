@@ -68,7 +68,9 @@ const ConfigRow = ({ iconSrc, label, value, onChange, onToggleVisible }) => {
         />
       )}
 
-      <span className="resource-config-label">{label}</span>
+      <span className="resource-config-label" title={label}>
+        {label}
+      </span>
 
       <div className="resource-config-stepper">
         <button
