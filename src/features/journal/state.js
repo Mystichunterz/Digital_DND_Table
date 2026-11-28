@@ -317,6 +317,8 @@ export const useJournal = () => {
     [scheduleCommit],
   );
 
+  const creatingRef = useRef(false);
+
   const flushNow = useCallback(
     async (id) => {
       clearTimer(debounceTimerRef, id);
@@ -387,6 +389,9 @@ export const useJournal = () => {
   }, []);
 
   const create = useCallback(async () => {
+    // A double-click would otherwise create two notes.
+    if (creatingRef.current) return null;
+    creatingRef.current = true;
     try {
       const created = await apiCreate({
         title: "Untitled",
@@ -401,6 +406,8 @@ export const useJournal = () => {
     } catch (err) {
       dispatch({ type: "globalError", message: err.message });
       return null;
+    } finally {
+      creatingRef.current = false;
     }
   }, []);
 

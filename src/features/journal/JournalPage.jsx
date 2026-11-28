@@ -22,8 +22,19 @@ const JournalPage = () => {
     ? (state.errors[state.selectedId] ?? null)
     : null;
 
+  // Ctrl+S / Cmd+S saves the open note now, instead of waiting out the
+  // auto-save delay (and instead of the browser's "save page" dialog).
+  const handleKeyDown = (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
+      event.preventDefault();
+      if (state.selectedId) {
+        actions.flushNow(state.selectedId);
+      }
+    }
+  };
+
   return (
-    <div className="journal">
+    <div className="journal" onKeyDown={handleKeyDown}>
       <Sidebar
         notes={notes}
         selectedId={state.selectedId}

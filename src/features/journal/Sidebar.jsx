@@ -96,6 +96,12 @@ const Sidebar = ({ notes, selectedId, onSelect, onCreate, loading }) => {
           className="journal-search-input"
           value={searchQuery}
           onChange={(event) => setSearchQuery(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Escape" && searchQuery) {
+              event.preventDefault();
+              setSearchQuery("");
+            }
+          }}
           placeholder="Search journal..."
           aria-label="Search journal entries"
         />
