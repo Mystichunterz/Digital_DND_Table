@@ -9,25 +9,22 @@ import {
 import { pickRollKind, toAvraeCommand } from "@/lib/avrae";
 import { CONDITIONS, sumExtraActions } from "@/data/conditionsCatalog";
 import { useConditions } from "@/state/ConditionsContext";
+import { useSlice } from "@/state/characterStore";
 import { useCharacterStats } from "@/state/CharacterStatsContext";
 import { useHealth } from "@/state/useHealth";
 import { ResourceBar, RestControls } from "./ResourcePips";
 import {
   PREPARED_TAB_LABELS_BY_CLASS,
   isActionLockedForPreparation,
-  sanitizePreparedLimitsByClass,
-  sanitizePreparedSpellIds,
 } from "./spellbook/preparedSpells";
 import {
   CATEGORY_TABS,
-  DEFAULT_SECTION_COLUMNS,
   FILTER_TABS,
   SECTION_CONFIG,
   SECTION_SLOT_COUNT,
   TOTAL_SECTION_COLUMNS,
-  createInitialSectionLayouts,
-  normalizeImportedLayouts,
 } from "./actions/sectionLayout";
+import { sectionLayoutsSlice } from "./actions/slices";
 import MetamagicTray from "./actions/MetamagicTray";
 import RollToast from "./actions/RollToast";
 import OptionTabStrip from "./actions/OptionTabStrip";
@@ -46,7 +43,6 @@ import { useSpellbookData } from "./spellbook/useSpellbookData";
 import { useActionDragDrop } from "./actions/useActionDragDrop";
 import { useLayoutTransfer } from "./actions/useLayoutTransfer";
 import { usePreparedSpellsState } from "./spellbook/usePreparedSpellsState";
-import { useActionsPersistence } from "./actions/useActionsPersistence";
 import { useRollToast } from "./actions/useRollToast";
 import { useActionsCatalog } from "./actions/useActionsCatalog";
 import { useEscapeKey } from "./actions/useEscapeKey";
@@ -62,9 +58,7 @@ const ActionsPanel = () => {
     startDividerDrag,
     resetDividers,
   } = useDividerDrag();
-  const [sectionLayouts, setSectionLayouts] = useState(
-    createInitialSectionLayouts,
-  );
+  const [sectionLayouts, setSectionLayouts] = useSlice(sectionLayoutsSlice);
   const {
     draggedAction,
     dropTarget,
@@ -92,9 +86,7 @@ const ActionsPanel = () => {
   } = useLayoutTransfer({ sectionLayouts, setSectionLayouts });
   const {
     preparedSpellIds,
-    setPreparedSpellIds,
     preparedLimitsByClass,
-    setPreparedLimitsByClass,
     togglePreparedSpell,
     updatePreparedLimit,
     resetPreparedLimits,
@@ -120,45 +112,6 @@ const ActionsPanel = () => {
   } = useActionResources({
     extraActions,
     onTickConditions: tickConditions,
-  });
-
-  // Resources and their maximums live in the shared character store
-  // (useActionResources); this panel only owns its layout and the
-  // prepared-spell picks.
-  const handleHydrate = useCallback((saved) => {
-    if (saved.sectionLayouts) {
-      setSectionLayouts(normalizeImportedLayouts(saved.sectionLayouts));
-    }
-    const effectivePreparedLimits = sanitizePreparedLimitsByClass(
-      saved.preparedLimitsByClass,
-    );
-    setPreparedLimitsByClass(effectivePreparedLimits);
-    if (saved.preparedSpellIds) {
-      setPreparedSpellIds(
-        sanitizePreparedSpellIds(
-          saved.preparedSpellIds,
-          effectivePreparedLimits,
-        ),
-      );
-    }
-    if (
-      Array.isArray(saved.sectionColumns) &&
-      saved.sectionColumns.length === DEFAULT_SECTION_COLUMNS.length
-    ) {
-      setSectionColumns(saved.sectionColumns);
-    }
-    // setters from hooks are stable; safe to omit from deps.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  useActionsPersistence({
-    state: {
-      sectionLayouts,
-      sectionColumns,
-      preparedSpellIds,
-      preparedLimitsByClass,
-    },
-    onHydrate: handleHydrate,
   });
 
   const closeSpellbook = useCallback(() => setIsSpellbookOpen(false), []);

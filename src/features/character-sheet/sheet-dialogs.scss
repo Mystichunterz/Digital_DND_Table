@@ -1,0 +1,643 @@
+// Shared by the Level Up and Edit Sheet dialogs.
+
+%dialog-input {
+  min-width: 0;
+  min-height: 2rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid rgba(122, 90, 62, 0.7);
+  border-radius: 6px;
+  background: rgba(14, 11, 9, 0.7);
+  color: var(--panel-highlight);
+  font-size: var(--font-size-base);
+
+  &:focus {
+    outline: none;
+    border-color: rgba(245, 230, 202, 0.6);
+    box-shadow: 0 0 0 1px rgba(245, 230, 202, 0.25);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+  }
+}
+
+%small-button {
+  border: 1px solid rgba(122, 90, 62, 0.82);
+  border-radius: 6px;
+  background: rgba(21, 16, 14, 0.75);
+  color: var(--panel-text);
+  cursor: pointer;
+
+  &:hover:not(:disabled),
+  &:focus-visible {
+    border-color: var(--panel-highlight);
+    color: var(--panel-highlight);
+  }
+
+  &:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+}
+
+// ── Level Up ──────────────────────────────────────────────────────────
+
+.level-up-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1.25rem;
+}
+
+.level-up-column {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.level-up-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.level-up-section h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  margin: 0;
+  padding-bottom: 0.25rem;
+  border-bottom: 1px solid rgba(122, 90, 62, 0.4);
+  color: var(--panel-highlight);
+  font-size: 1.02rem;
+  letter-spacing: 0.02em;
+}
+
+.level-up-heading-note {
+  color: var(--panel-muted);
+  font-size: var(--font-size-sm);
+  font-weight: 400;
+}
+
+.level-up-muted {
+  margin: 0;
+  color: var(--panel-muted);
+  font-size: var(--font-size-sm);
+  line-height: 1.4;
+}
+
+.level-up-class-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.4rem;
+}
+
+.level-up-class {
+  @extend %small-button;
+
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 0.1rem 0.5rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: 8px;
+  text-align: left;
+  font-size: var(--font-size-base);
+}
+
+.level-up-class.is-selected {
+  border-color: var(--color-accent-gold);
+  background: rgba(var(--color-accent-gold-rgb), 0.12);
+  color: var(--panel-highlight);
+  box-shadow: inset 0 0 0 1px rgba(var(--color-accent-gold-rgb), 0.35);
+}
+
+.level-up-class-name {
+  font-weight: 700;
+}
+
+.level-up-class-levels {
+  font-variant-numeric: tabular-nums;
+  color: var(--color-accent-gold-warm);
+}
+
+.level-up-class-subclass {
+  grid-column: 1 / -1;
+  color: var(--panel-muted);
+  font-size: var(--font-size-sm);
+}
+
+.level-up-field {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--panel-muted);
+  font-size: var(--font-size-base);
+}
+
+.level-up-field input,
+.level-up-field select {
+  @extend %dialog-input;
+}
+
+.level-up-hp-options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.level-up-radio {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2rem;
+  color: var(--panel-text);
+  font-size: var(--font-size-base);
+  cursor: pointer;
+}
+
+.level-up-radio input[type="radio"],
+.level-up-check input[type="checkbox"] {
+  accent-color: var(--color-accent-gold);
+}
+
+.level-up-roll {
+  @extend %small-button;
+
+  padding: 0.2rem 0.7rem;
+  font-size: var(--font-size-sm);
+}
+
+.level-up-roll-result {
+  color: var(--color-accent-gold-warm);
+  font-weight: 700;
+}
+
+.level-up-manual {
+  @extend %dialog-input;
+
+  width: 4.5rem;
+}
+
+.level-up-hp-total {
+  margin: 0;
+  color: var(--panel-muted);
+  font-size: var(--font-size-base);
+}
+
+.level-up-hp-total strong {
+  color: var(--panel-good);
+  font-size: 1.1em;
+}
+
+.level-up-toggle {
+  align-self: flex-start;
+  display: inline-flex;
+  border: 1px solid rgba(122, 90, 62, 0.72);
+  border-radius: 999px;
+  background: rgba(20, 16, 13, 0.62);
+  overflow: hidden;
+}
+
+.level-up-toggle button {
+  border: 0;
+  background: transparent;
+  color: var(--panel-muted);
+  padding: 0.28rem 0.8rem;
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+
+.level-up-toggle button.is-active {
+  background: rgba(122, 90, 62, 0.45);
+  color: var(--panel-highlight);
+}
+
+.level-up-asi {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.3rem 1rem;
+}
+
+.level-up-asi li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 3.4rem auto;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: var(--font-size-base);
+}
+
+.level-up-asi-name {
+  color: var(--panel-muted);
+}
+
+.level-up-asi button {
+  @extend %small-button;
+
+  width: 1.6rem;
+  height: 1.6rem;
+  padding: 0;
+  line-height: 1;
+}
+
+.level-up-asi-score {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: var(--panel-highlight);
+}
+
+.level-up-asi-score small {
+  margin-left: 0.3rem;
+  color: var(--panel-muted);
+}
+
+.level-up-asi-score.is-raised {
+  color: var(--panel-good);
+  font-weight: 700;
+}
+
+.level-up-features {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.level-up-features li {
+  padding-left: 0.7rem;
+  border-left: 2px solid rgba(var(--color-accent-gold-rgb), 0.55);
+}
+
+.level-up-features strong {
+  color: var(--panel-highlight);
+}
+
+.level-up-feature-source {
+  margin-left: 0.5rem;
+  color: var(--panel-muted);
+  font-size: var(--font-size-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.level-up-features p {
+  margin: 0.15rem 0 0;
+  color: var(--panel-text);
+  font-size: var(--font-size-sm);
+  line-height: 1.4;
+}
+
+.level-up-changes {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.level-up-change {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: var(--font-size-base);
+}
+
+.level-up-change dt {
+  color: var(--panel-muted);
+}
+
+.level-up-change dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.level-up-change-before {
+  color: var(--panel-muted);
+}
+
+.level-up-change-arrow {
+  margin: 0 0.4rem;
+  color: var(--panel-muted);
+}
+
+.level-up-change strong {
+  color: var(--panel-good);
+}
+
+.level-up-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.5rem 0.6rem;
+  border: 1px dashed rgba(var(--color-accent-gold-rgb), 0.45);
+  border-radius: 8px;
+  color: var(--panel-text);
+  font-size: var(--font-size-sm);
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.level-up-check input {
+  margin-top: 0.2rem;
+}
+
+.level-up-history {
+  margin-top: 1rem;
+  align-items: flex-start;
+}
+
+.level-up-history h3 {
+  align-self: stretch;
+}
+
+.level-up-history-list {
+  align-self: stretch;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.level-up-history-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: var(--font-size-sm);
+}
+
+.level-up-history-list strong {
+  color: var(--panel-highlight);
+}
+
+.level-up-history-list span {
+  color: var(--panel-muted);
+}
+
+// ── Edit Sheet ────────────────────────────────────────────────────────
+
+.sheet-editor-tabs {
+  display: flex;
+  gap: 0.3rem;
+  margin-bottom: 0.9rem;
+  border-bottom: 1px solid rgba(122, 90, 62, 0.55);
+}
+
+.sheet-editor-tabs button {
+  margin-bottom: -1px;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: 8px 8px 0 0;
+  background: transparent;
+  color: var(--panel-muted);
+  font-size: var(--font-size-base);
+  cursor: pointer;
+}
+
+.sheet-editor-tabs button:hover,
+.sheet-editor-tabs button:focus-visible {
+  color: var(--panel-highlight);
+}
+
+.sheet-editor-tabs button.is-active {
+  border-color: rgba(122, 90, 62, 0.55);
+  background: rgba(122, 90, 62, 0.25);
+  color: var(--panel-highlight);
+}
+
+.sheet-editor-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.sheet-editor-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem 1rem;
+}
+
+.sheet-editor-grid.is-four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.sheet-editor-field {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  color: var(--panel-muted);
+  font-size: var(--font-size-sm);
+  letter-spacing: 0.02em;
+}
+
+.sheet-editor-field.is-inline {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.sheet-editor-field input,
+.sheet-editor-field select,
+.sheet-editor-field textarea,
+.sheet-editor-classes input,
+.sheet-editor-abilities input[type="number"] {
+  @extend %dialog-input;
+}
+
+.sheet-editor-field textarea {
+  resize: vertical;
+  line-height: 1.4;
+}
+
+.sheet-editor-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0.3rem 0 0;
+  padding-bottom: 0.25rem;
+  border-bottom: 1px solid rgba(122, 90, 62, 0.4);
+  color: var(--panel-highlight);
+  font-size: 1.02rem;
+}
+
+.sheet-editor-heading span {
+  color: var(--panel-muted);
+  font-size: var(--font-size-sm);
+  font-weight: 400;
+}
+
+.sheet-editor-note {
+  margin: 0;
+  color: var(--panel-muted);
+  font-size: var(--font-size-sm);
+  line-height: 1.4;
+}
+
+.sheet-editor-classes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.sheet-editor-classes li {
+  display: grid;
+  grid-template-columns: 7.5rem 4.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.sheet-editor-class-name {
+  color: var(--panel-highlight);
+  font-weight: 700;
+}
+
+.sheet-editor-classes input {
+  width: 100%;
+}
+
+.sheet-editor-remove {
+  @extend %small-button;
+
+  width: 1.9rem;
+  height: 1.9rem;
+  padding: 0;
+  border-radius: 50%;
+  line-height: 1;
+}
+
+.sheet-editor-abilities {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem 1rem;
+}
+
+.sheet-editor-abilities li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 2.2rem;
+  align-items: center;
+  gap: 0.15rem 0.5rem;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid rgba(122, 90, 62, 0.5);
+  border-radius: 8px;
+  background: rgba(20, 16, 13, 0.5);
+}
+
+.sheet-editor-abilities li > label:first-child {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 4rem;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.sheet-editor-ability-name {
+  color: var(--panel-text);
+  font-size: var(--font-size-base);
+}
+
+.sheet-editor-ability-mod {
+  text-align: right;
+  color: var(--panel-highlight);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.sheet-editor-save {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--panel-muted);
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+
+.sheet-editor-save input {
+  accent-color: var(--color-accent-gold);
+}
+
+.sheet-editor-skills {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem 1rem;
+  align-items: start;
+}
+
+.sheet-editor-skills section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.sheet-editor-skills h4 {
+  margin: 0 0 0.1rem;
+  color: var(--panel-muted);
+  font-size: var(--font-size-xs);
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.sheet-editor-skill {
+  display: grid;
+  grid-template-columns: 1.6rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.22rem 0.45rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--panel-muted);
+  font-size: var(--font-size-base);
+  text-align: left;
+  cursor: pointer;
+}
+
+.sheet-editor-skill:hover,
+.sheet-editor-skill:focus-visible {
+  border-color: rgba(122, 90, 62, 0.7);
+  background: rgba(122, 90, 62, 0.15);
+}
+
+.sheet-editor-skill-mark {
+  color: var(--color-accent-gold);
+  font-size: 0.75em;
+  letter-spacing: -0.1em;
+}
+
+.sheet-editor-skill.is-proficient,
+.sheet-editor-skill.is-expertise {
+  color: var(--panel-highlight);
+}
+
+.sheet-editor-skill-bonus {
+  font-variant-numeric: tabular-nums;
+}
+
+.sheet-editor-proficiency {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+@media (max-width: 760px) {
+  .level-up-columns {
+    grid-template-columns: 1fr;
+  }
+}

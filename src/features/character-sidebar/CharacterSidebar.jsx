@@ -27,6 +27,7 @@ import { useCharacterStats } from "@/state/CharacterStatsContext";
 import { useAbilityRows } from "@/state/useAbilityRows";
 import { useSlice } from "@/state/characterStore";
 import { IS_BUILT_IN_CHARACTER, identitySlice } from "@/state/slices";
+import SheetControls from "@/features/character-sheet/SheetControls";
 
 // Sariel's portrait, feature list and resistances ship with the app; a
 // character created later starts without them.
@@ -141,6 +142,7 @@ const CharacterSidebar = () => {
           </InformationPopup>
         ))}
       </div>
+      <SheetControls />
       <div className="attributes">
         {attributeRows.map((attr) => (
           <div key={attr.label} className="attribute-wrapper">

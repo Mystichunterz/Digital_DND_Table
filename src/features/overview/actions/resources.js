@@ -74,3 +74,21 @@ export const applyResourceDelta = (resourceMax, delta) => {
 
   return next;
 };
+
+// Caps every current value at its maximum (after a maximum went down).
+export const clampResourcesToMax = (resources, resourceMax) => {
+  const next = { ...resources, spellSlots: { ...resources.spellSlots } };
+
+  for (const key of RESOURCE_KEYS) {
+    next[key] = Math.min(next[key] ?? 0, resourceMax[key] ?? 0);
+  }
+
+  for (const level of SPELL_SLOT_LEVELS) {
+    next.spellSlots[level] = Math.min(
+      next.spellSlots[level] ?? 0,
+      resourceMax.spellSlots?.[level] ?? 0,
+    );
+  }
+
+  return next;
+};

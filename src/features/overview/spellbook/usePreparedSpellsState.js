@@ -1,16 +1,16 @@
-import { useCallback, useState } from "react";
-import {
-  DEFAULT_PREPARED_LIMITS_BY_CLASS,
-  DEFAULT_PREPARED_SPELL_IDS,
-} from "./preparedSpells";
+import { useCallback } from "react";
+import { useSlice } from "@/state/characterStore";
+import { preparedLimitsSlice, preparedSpellIdsSlice } from "../actions/slices";
+import { DEFAULT_PREPARED_LIMITS_BY_CLASS } from "./preparedSpells";
 
+// Which spells are prepared, and how many each class may prepare. Both
+// are saved with the character; the limit also moves with level-ups.
 export const usePreparedSpellsState = () => {
-  const [preparedSpellIds, setPreparedSpellIds] = useState(
-    DEFAULT_PREPARED_SPELL_IDS,
+  const [preparedSpellIds, setPreparedSpellIds] = useSlice(
+    preparedSpellIdsSlice,
   );
-  const [preparedLimitsByClass, setPreparedLimitsByClass] = useState(
-    DEFAULT_PREPARED_LIMITS_BY_CLASS,
-  );
+  const [preparedLimitsByClass, setPreparedLimitsByClass] =
+    useSlice(preparedLimitsSlice);
 
   const togglePreparedSpell = useCallback(
     (classId, actionId) => {
@@ -38,21 +38,24 @@ export const usePreparedSpellsState = () => {
         };
       });
     },
-    [preparedLimitsByClass],
+    [preparedLimitsByClass, setPreparedSpellIds],
   );
 
-  const updatePreparedLimit = useCallback((classId, value) => {
-    const safeValue = Math.max(0, Math.floor(Number(value) || 0));
+  const updatePreparedLimit = useCallback(
+    (classId, value) => {
+      const safeValue = Math.max(0, Math.floor(Number(value) || 0));
 
-    setPreparedLimitsByClass((current) => ({
-      ...current,
-      [classId]: safeValue,
-    }));
-  }, []);
+      setPreparedLimitsByClass((current) => ({
+        ...current,
+        [classId]: safeValue,
+      }));
+    },
+    [setPreparedLimitsByClass],
+  );
 
   const resetPreparedLimits = useCallback(() => {
     setPreparedLimitsByClass(DEFAULT_PREPARED_LIMITS_BY_CLASS);
-  }, []);
+  }, [setPreparedLimitsByClass]);
 
   return {
     preparedSpellIds,
