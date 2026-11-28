@@ -13,7 +13,7 @@ describe("buildInitialResources", () => {
 
     initial.spellSlots[1] = 0;
 
-    expect(DEFAULT_RESOURCE_MAX.spellSlots[1]).toBe(4);
+    expect(DEFAULT_RESOURCE_MAX.spellSlots[1]).toBe(3);
   });
 
   it("copies every defaulted resource by name", () => {

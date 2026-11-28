@@ -1,56 +1,65 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useMemo,
-  useState,
-} from "react";
-import {
-  getCondition,
-  PERMANENT_CONDITION_IDS,
-} from "@/data/conditionsCatalog";
+import { createContext, useCallback, useContext, useMemo } from "react";
+import { getCondition } from "@/data/conditionsCatalog";
+import { useSlice } from "./characterStore";
+import { conditionsSlice } from "./slices";
 
 const ConditionsContext = createContext(null);
 
-const DEFAULT_ACTIVE_CONDITIONS = PERMANENT_CONDITION_IDS.map((id) => ({
-  id,
-  remainingTurns: Number.POSITIVE_INFINITY,
-}));
+const UNTIL_REMOVED = Number.POSITIVE_INFINITY;
+
+const toDuration = (durationTurns) =>
+  typeof durationTurns === "number" && durationTurns > 0
+    ? durationTurns
+    : UNTIL_REMOVED;
 
 export const ConditionsProvider = ({ children }) => {
-  const [activeConditions, setActiveConditions] = useState(
-    DEFAULT_ACTIVE_CONDITIONS,
+  const [activeConditions, setActiveConditions] = useSlice(conditionsSlice);
+
+  // Applies a condition (replacing an existing instance of it). Omit the
+  // duration, or pass Infinity, for "until removed". Starting a spell that
+  // needs concentration ends whichever one was being concentrated on.
+  const applyCondition = useCallback(
+    (conditionId, durationTurns) => {
+      const definition = getCondition(conditionId);
+
+      if (!definition) {
+        return;
+      }
+
+      setActiveConditions((current) => {
+        const filtered = current.filter((entry) => {
+          if (entry.id === conditionId) {
+            return false;
+          }
+          if (definition.concentration) {
+            return !getCondition(entry.id)?.concentration;
+          }
+          return true;
+        });
+
+        return [
+          ...filtered,
+          { id: conditionId, remainingTurns: toDuration(durationTurns) },
+        ];
+      });
+    },
+    [setActiveConditions],
   );
 
-  const applyCondition = useCallback((conditionId, durationTurns) => {
-    const definition = getCondition(conditionId);
+  const removeCondition = useCallback(
+    (conditionId) => {
+      setActiveConditions((current) =>
+        current.filter(
+          (entry) =>
+            entry.id !== conditionId || getCondition(entry.id)?.permanent,
+        ),
+      );
+    },
+    [setActiveConditions],
+  );
 
-    if (!definition) {
-      return;
-    }
-
-    setActiveConditions((current) => {
-      const filtered = current.filter((entry) => entry.id !== conditionId);
-
-      return [
-        ...filtered,
-        {
-          id: conditionId,
-          remainingTurns:
-            typeof durationTurns === "number" && durationTurns > 0
-              ? durationTurns
-              : 1,
-        },
-      ];
-    });
-  }, []);
-
-  const removeCondition = useCallback((conditionId) => {
-    setActiveConditions((current) =>
-      current.filter((entry) => entry.id !== conditionId),
-    );
-  }, []);
-
+  // Advances every timed condition by one turn; expired ones drop off and
+  // may leave a follow-up behind (Hastened → Lethargic).
   const tickConditions = useCallback(() => {
     setActiveConditions((current) => {
       const next = [];
@@ -59,7 +68,7 @@ export const ConditionsProvider = ({ children }) => {
       for (const entry of current) {
         const definition = getCondition(entry.id);
 
-        if (definition?.permanent) {
+        if (definition?.permanent || !Number.isFinite(entry.remainingTurns)) {
           next.push(entry);
           continue;
         }
@@ -76,11 +85,7 @@ export const ConditionsProvider = ({ children }) => {
         if (followUp?.condition) {
           followUps.push({
             id: followUp.condition,
-            remainingTurns:
-              typeof followUp.durationTurns === "number" &&
-              followUp.durationTurns > 0
-                ? followUp.durationTurns
-                : 1,
+            remainingTurns: toDuration(followUp.durationTurns ?? 1),
           });
         }
       }
@@ -90,9 +95,16 @@ export const ConditionsProvider = ({ children }) => {
 
       return [...filtered, ...followUps];
     });
-  }, []);
+  }, [setActiveConditions]);
 
-  const clearConditions = useCallback(() => setActiveConditions([]), []);
+  // Drops everything that isn't permanent.
+  const clearConditions = useCallback(
+    () =>
+      setActiveConditions((current) =>
+        current.filter((entry) => getCondition(entry.id)?.permanent),
+      ),
+    [setActiveConditions],
+  );
 
   const value = useMemo(
     () => ({

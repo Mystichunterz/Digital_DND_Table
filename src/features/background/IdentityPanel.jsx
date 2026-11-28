@@ -1,15 +1,8 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import Gold_Star_Icon from "@/assets/layout/left_display/Gold_Star_Icon.png";
 import AutoGrowTextarea from "./AutoGrowTextarea";
-import {
-  attunementSlots as defaultAttunementSlots,
-  coinsData as defaultCoinsData,
-  languagesData as defaultLanguagesData,
-  personaData as defaultPersonaData,
-} from "@/data/character/background";
-import { characterStateUrl } from "@/api/characterState";
-import { usePersistedDebounce } from "@/state/usePersistedDebounce";
-import { useCharacterStateHydration } from "@/state/useCharacterStateHydration";
+import { useSlice } from "@/state/characterStore";
+import { identitySlice, inspirationSlice } from "@/state/slices";
 
 const personaRows = [
   { label: "Player", key: "playerName" },
@@ -28,107 +21,31 @@ const parseNumberInput = (value) => {
   return Number.isNaN(parsed) ? 0 : parsed;
 };
 
-const sanitizePersona = (incoming) => {
-  const source = incoming && typeof incoming === "object" ? incoming : {};
-  const next = {};
-  for (const row of personaRows) {
-    const value = source[row.key];
-    next[row.key] =
-      typeof value === "string" ? value : defaultPersonaData[row.key];
-  }
-  next.distinguishingMark =
-    typeof source.distinguishingMark === "string"
-      ? source.distinguishingMark
-      : defaultPersonaData.distinguishingMark;
-  next.xp = Math.max(parseNumberInput(source.xp ?? defaultPersonaData.xp), 0);
-  return next;
-};
-
-const sanitizeLanguages = (incoming) => {
-  if (!Array.isArray(incoming)) {
-    return [...defaultLanguagesData];
-  }
-  return incoming
-    .filter((value) => typeof value === "string")
-    .map((value) => value);
-};
-
-const sanitizeCoins = (incoming) => {
-  const incomingByCode = new Map();
-  if (Array.isArray(incoming)) {
-    for (const entry of incoming) {
-      if (
-        entry &&
-        typeof entry === "object" &&
-        typeof entry.code === "string"
-      ) {
-        incomingByCode.set(entry.code, entry);
-      }
-    }
-  }
-  return defaultCoinsData.map((coin) => {
-    const match = incomingByCode.get(coin.code);
-    const value = match
-      ? Math.max(parseNumberInput(match.value), 0)
-      : coin.value;
-    return { ...coin, value };
-  });
-};
-
-const sanitizeAttunements = (incoming) => {
-  if (!Array.isArray(incoming)) {
-    return defaultAttunementSlots.map((slot) => ({ ...slot }));
-  }
-  return defaultAttunementSlots.map((slot, index) => {
-    const match = incoming[index];
-    if (!match || typeof match !== "object") {
-      return { ...slot };
-    }
-    const item =
-      typeof match.item === "string" && match.item.trim() !== ""
-        ? match.item
-        : null;
-    return { id: slot.id, item };
-  });
-};
-
 const formatXp = (value) => value.toLocaleString("en-US");
 
+const resolve = (updater, current) =>
+  typeof updater === "function" ? updater(current) : updater;
+
 const IdentityPanel = () => {
-  const [inspiration, setInspiration] = useState(false);
-  const [persona, setPersona] = useState(() =>
-    sanitizePersona(defaultPersonaData),
-  );
-  const [languages, setLanguages] = useState(() => [...defaultLanguagesData]);
-  const [coins, setCoins] = useState(() => sanitizeCoins(defaultCoinsData));
-  const [attunements, setAttunements] = useState(() =>
-    sanitizeAttunements(defaultAttunementSlots),
-  );
-  const isHydrated = useCharacterStateHydration((saved) => {
-    if (saved.background && typeof saved.background === "object") {
-      setInspiration(Boolean(saved.background.inspiration));
-    }
+  // Identity lives in the shared character store: the sidebar's gold
+  // counter and the Character card read the same coins and languages.
+  const [identity, setIdentity] = useSlice(identitySlice);
+  const [{ inspiration }, setInspirationState] = useSlice(inspirationSlice);
+  const { persona, languages, coins, attunements } = identity;
 
-    const identity = saved.identity;
-    if (identity && typeof identity === "object") {
-      setPersona(sanitizePersona(identity.persona));
-      setLanguages(sanitizeLanguages(identity.languages));
-      setCoins(sanitizeCoins(identity.coins));
-      setAttunements(sanitizeAttunements(identity.attunements));
-    }
-  });
-
-  usePersistedDebounce({
-    enabled: isHydrated,
-    url: characterStateUrl(),
-    body: { background: { inspiration } },
-  });
-
-  usePersistedDebounce({
-    enabled: isHydrated,
-    url: characterStateUrl(),
-    body: { identity: { persona, languages, coins, attunements } },
-  });
+  const setPart = (key) => (updater) =>
+    setIdentity((current) => ({
+      ...current,
+      [key]: resolve(updater, current[key]),
+    }));
+  const setPersona = setPart("persona");
+  const setLanguages = setPart("languages");
+  const setCoins = setPart("coins");
+  const setAttunements = setPart("attunements");
+  const setInspiration = (updater) =>
+    setInspirationState((current) => ({
+      inspiration: resolve(updater, current.inspiration),
+    }));
 
   const filledAttunements = useMemo(
     () => attunements.filter((slot) => slot.item).length,

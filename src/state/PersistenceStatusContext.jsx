@@ -6,6 +6,7 @@ import {
   useMemo,
   useState,
 } from "react";
+import { setCharacterStoreSaveObserver } from "./characterStore";
 
 const PersistenceStatusContext = createContext(null);
 
@@ -49,6 +50,13 @@ export const PersistenceStatusProvider = ({ children }) => {
       setLastError(result.error);
     }
   }, []);
+
+  // Saves made by the shared character store happen outside React; mirror
+  // them into this context so the status pill covers them too.
+  useEffect(
+    () => setCharacterStoreSaveObserver({ begin: beginSave, end: endSave }),
+    [beginSave, endSave],
+  );
 
   const value = useMemo(
     () => ({

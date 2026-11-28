@@ -1,7 +1,8 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderHook, waitFor } from "@testing-library/react";
 import { useCharacterStateHydration } from "./useCharacterStateHydration";
 import { PersistenceStatusProvider } from "./PersistenceStatusContext";
+import { resetCharacterStoreForTests } from "./characterStore";
 
 const wrapper = ({ children }) => (
   <PersistenceStatusProvider>{children}</PersistenceStatusProvider>
@@ -14,6 +15,11 @@ const respondWith = (response) =>
   );
 
 describe("useCharacterStateHydration", () => {
+  // These tests drive the real load, so start with nothing in memory.
+  beforeEach(() => {
+    resetCharacterStoreForTests({ ready: false });
+  });
+
   afterEach(() => {
     vi.unstubAllGlobals();
   });

@@ -1,218 +1,18 @@
 import { useState } from "react";
-import Acrobatics_Icon from "@/assets/skills/Acrobatics_Icon.png";
-import Animal_Handling_Icon from "@/assets/skills/Animal_Handling_Icon.png";
-import Arcana_Icon from "@/assets/skills/Arcana_Icon.png";
-import Athletics_Icon from "@/assets/skills/Athletics_Icon.png";
-import Deception_Icon from "@/assets/skills/Deception_Icon.png";
-import History_Icon from "@/assets/skills/History_Icon.png";
-import Insight_Icon from "@/assets/skills/Insight_Icon.png";
-import Intimidation_Icon from "@/assets/skills/Intimidation_Icon.png";
-import Investigation_Icon from "@/assets/skills/Investigation_Icon.png";
-import Medicine_Icon from "@/assets/skills/Medicine_Icon.png";
-import Nature_Icon from "@/assets/skills/Nature_Icon.png";
-import Perception_Icon from "@/assets/skills/Perception_Icon.png";
-import Performance_Icon from "@/assets/skills/Performance_Icon.png";
-import Persuasion_Icon from "@/assets/skills/Persuasion_Icon.png";
-import Religion_Icon from "@/assets/skills/Religion_Icon.png";
-import Stealth_Icon from "@/assets/skills/Stealth_Icon.png";
-import Sleight_of_Hand_Icon from "@/assets/skills/Sleight_of_Hand_Icon.png";
-import Survival_Icon from "@/assets/skills/Survival_Icon.png";
 import Gold_Star_Icon from "@/assets/layout/left_display/Gold_Star_Icon.png";
 import Left_Curlicue_Icon from "@/assets/layout/left_display/gold_curl_curlicue_left.svg";
 import Right_Curlicue_Icon from "@/assets/layout/left_display/gold_curl_curlicue_right.svg";
 import AbilityScorePopup from "@/components/popups/AbilityScorePopup";
 import SkillPopup from "@/components/popups/SkillPopup";
-import abilityScoresData from "@/data/character/abilityScores";
 import skillsData from "@/data/character/skills";
+import { ABILITY_NAMES, formatBonus } from "@/lib/rules/core";
+import { SKILL_GROUPS } from "@/lib/rules/skills";
+import { useCharacterStats } from "@/state/CharacterStatsContext";
+import { useAbilityRows } from "@/state/useAbilityRows";
+import { useSlice } from "@/state/characterStore";
+import { healthSlice, identitySlice } from "@/state/slices";
 
-const proficienciesData = [
-  {
-    attribute: "Strength (+3)",
-    skills: [
-      {
-        icon: Athletics_Icon,
-        name: "Athletics",
-        isProficient: true,
-        modifier: "+6",
-      },
-    ],
-  },
-  {
-    attribute: "Dexterity (+2)",
-    skills: [
-      {
-        icon: Acrobatics_Icon,
-        name: "Acrobatics",
-        isProficient: false,
-        modifier: "+2",
-      },
-      {
-        icon: Stealth_Icon,
-        name: "Stealth",
-        isProficient: false,
-        modifier: "+2",
-      },
-      {
-        icon: Sleight_of_Hand_Icon,
-        name: "Sleight of Hand",
-        isProficient: false,
-        modifier: "+2",
-      },
-    ],
-  },
-  {
-    attribute: "Intelligence (-1)",
-    skills: [
-      {
-        icon: Investigation_Icon,
-        name: "Investigation",
-        isProficient: false,
-        modifier: "-1",
-      },
-      {
-        icon: History_Icon,
-        name: "History",
-        isProficient: false,
-        modifier: "-1",
-      },
-      {
-        icon: Arcana_Icon,
-        name: "Arcana",
-        isProficient: false,
-        modifier: "-1",
-      },
-      {
-        icon: Nature_Icon,
-        name: "Nature",
-        isProficient: false,
-        modifier: "-1",
-      },
-      {
-        icon: Religion_Icon,
-        name: "Religion",
-        isProficient: false,
-        modifier: "-1",
-      },
-    ],
-  },
-  {
-    attribute: "Wisdom (0)",
-    skills: [
-      {
-        icon: Animal_Handling_Icon,
-        name: "Animal Handling",
-        isProficient: false,
-        modifier: "0",
-      },
-      {
-        icon: Insight_Icon,
-        name: "Insight",
-        isProficient: true,
-        modifier: "+3",
-      },
-      {
-        icon: Medicine_Icon,
-        name: "Medicine",
-        isProficient: false,
-        modifier: "0",
-      },
-      {
-        icon: Perception_Icon,
-        name: "Perception",
-        isProficient: true,
-        modifier: "+3",
-      },
-      {
-        icon: Survival_Icon,
-        name: "Survival",
-        isProficient: false,
-        modifier: "0",
-      },
-    ],
-  },
-  {
-    attribute: "Charisma (+2)",
-    skills: [
-      {
-        icon: Performance_Icon,
-        name: "Performance",
-        isProficient: false,
-        modifier: "+2",
-      },
-      {
-        icon: Deception_Icon,
-        name: "Deception",
-        isProficient: true,
-        modifier: "+5",
-      },
-      {
-        icon: Intimidation_Icon,
-        name: "Intimidation",
-        isProficient: true,
-        modifier: "+5",
-      },
-      {
-        icon: Persuasion_Icon,
-        name: "Persuasion",
-        isProficient: true,
-        modifier: "+5",
-      },
-    ],
-  },
-];
-
-const detailedIdentityRows = [
-  { label: "Hit Points", value: "61 / 61" },
-  { label: "Armour Class", value: "18" },
-  {
-    label: "Class",
-    value: "Lv 6 Paladin",
-    detail: "Oath of Vengeance",
-  },
-  {
-    label: "Class",
-    value: "Lv 3 Sorcerer",
-    detail: "Divine Soul",
-  },
-  { label: "Race", value: "Wood Half-Elf" },
-  { label: "Background", value: "Soldier" },
-];
-
-const detailedAttributeRows = [
-  { label: "Initiative", value: "+2" },
-  { label: "Movement Speed", value: "35ft" },
-  { label: "Darkvision Range", value: "60ft" },
-  { label: "Type", value: "Humanoid" },
-  { label: "Size", value: "Medium" },
-  { label: "Weight", value: "75kg" },
-  { label: "Carrying Capacity", value: "240lb" },
-];
-
-const detailedProficiencyRows = [
-  { count: "x4", label: "Armour" },
-  { count: "ALL", label: "Simple Weapons" },
-  { count: "ALL", label: "Martial Weapons" },
-  { count: "OK", label: "Deck of Cards" },
-];
-
-const savingThrowBonuses = [
-  { ability: "STR", bonus: "+3" },
-  { ability: "DEX", bonus: "+2" },
-  { ability: "CON", bonus: "+1" },
-  { ability: "INT", bonus: "-1" },
-  { ability: "WIS", bonus: "+3" },
-  { ability: "CHA", bonus: "+5" },
-];
-
-const detailedTags = [
-  "Humanoid",
-  "Melee",
-  "Frontline",
-  "Paladin",
-  "Sorcerer",
-  "Oath of Vengeance",
-  "Divine Soul",
-];
+const formatModifier = (value) => (value === 0 ? "0" : formatBonus(value));
 
 const renderDivider = (title) => (
   <h3 className="detailed-divider">
@@ -222,10 +22,100 @@ const renderDivider = (title) => (
   </h3>
 );
 
+const describeList = (items, emptyLabel) =>
+  items.length > 0 ? items.join(", ") : emptyLabel;
+
 const ProficienciesPanel = () => {
   const [viewMode, setViewMode] = useState("scroll");
+  const {
+    sheet,
+    classes,
+    totalLevel,
+    modifiers,
+    skills,
+    proficiencyBonus,
+    armorClass,
+    initiative,
+    passivePerception,
+    carryingCapacity,
+    hitDice,
+  } = useCharacterStats();
+  const abilityRows = useAbilityRows();
+  const [health] = useSlice(healthSlice);
+  const [identity] = useSlice(identitySlice);
 
   const isScrollView = viewMode === "scroll";
+  const proficiencyLabel = `Proficiency Bonus (${formatBonus(proficiencyBonus)})`;
+
+  const skillGroups = SKILL_GROUPS.map((group) => ({
+    ability: group.ability,
+    heading: `${ABILITY_NAMES[group.ability]} (${formatModifier(modifiers[group.ability])})`,
+    skills: group.skills.map((name) => ({
+      name,
+      ...skills[name],
+      modifier: formatModifier(skills[name].bonus),
+    })),
+  }));
+
+  const identityRows = [
+    {
+      label: "Hit Points",
+      value: `${health.currentHp} / ${health.maxHp}`,
+      detail: health.tempHp > 0 ? `+${health.tempHp} temporary` : null,
+    },
+    { label: "Armour Class", value: String(armorClass) },
+    ...classes.map((entry) => ({
+      label: "Class",
+      value: `Lv ${entry.level} ${entry.name}`,
+      detail: entry.subclass || null,
+    })),
+    ...(classes.length > 1
+      ? [{ label: "Character Level", value: String(totalLevel) }]
+      : []),
+    { label: "Race", value: sheet.race || "—" },
+    { label: "Background", value: sheet.background || "—" },
+  ];
+
+  const attributeRows = [
+    { label: "Initiative", value: formatBonus(initiative) },
+    { label: "Movement Speed", value: `${sheet.speed}ft` },
+    ...(sheet.darkvision > 0
+      ? [{ label: "Darkvision Range", value: `${sheet.darkvision}ft` }]
+      : []),
+    { label: "Passive Perception", value: String(passivePerception) },
+    {
+      label: "Hit Dice",
+      value: hitDice.map((dice) => `${dice.count}d${dice.die}`).join(" + "),
+    },
+    { label: "Type", value: sheet.creatureType },
+    { label: "Size", value: sheet.size },
+    ...(identity.persona.weight
+      ? [{ label: "Weight", value: identity.persona.weight }]
+      : []),
+    { label: "Carrying Capacity", value: `${carryingCapacity}lb` },
+  ];
+
+  const proficiencyRows = [
+    {
+      label: "Armour",
+      value: describeList(sheet.proficiencies.armour, "None"),
+    },
+    {
+      label: "Weapons",
+      value: describeList(sheet.proficiencies.weapons, "None"),
+    },
+    { label: "Tools", value: describeList(sheet.proficiencies.tools, "None") },
+    { label: "Languages", value: describeList(identity.languages, "None") },
+    ...(sheet.feats.length > 0
+      ? [{ label: "Feats", value: sheet.feats.join(", ") }]
+      : []),
+  ];
+
+  const tags = [
+    ...sheet.tags,
+    ...classes.map((entry) => entry.name),
+    ...classes.map((entry) => entry.subclass).filter(Boolean),
+  ];
 
   return (
     <article className="panel proficiencies-panel">
@@ -246,7 +136,7 @@ const ProficienciesPanel = () => {
             aria-selected={isScrollView}
             onClick={() => setViewMode("scroll")}
           >
-            Proficiencies
+            Skills
           </button>
           <button
             type="button"
@@ -262,16 +152,16 @@ const ProficienciesPanel = () => {
 
       {isScrollView && (
         <p className="proficiency-bonus">
-          <img src={Gold_Star_Icon} alt="Proficiency" />
-          Proficiency Bonus (+3)
+          <img src={Gold_Star_Icon} alt="" aria-hidden="true" />
+          {proficiencyLabel}
         </p>
       )}
 
       {isScrollView ? (
         <div className="proficiencies-scroll">
-          {proficienciesData.map((group) => (
-            <section key={group.attribute} className="proficiency-group">
-              <h3>{group.attribute}</h3>
+          {skillGroups.map((group) => (
+            <section key={group.ability} className="proficiency-group">
+              <h3>{group.heading}</h3>
               <ul>
                 {group.skills.map((skill) => {
                   const meta = skillsData[skill.name] || {};
@@ -287,12 +177,16 @@ const ProficienciesPanel = () => {
                       effect={meta.effect}
                     >
                       <div className="proficiency-skill">
-                        <img src={skill.icon} alt={skill.name} />
+                        {meta.icon && <img src={meta.icon} alt="" />}
                         <span>{skill.name}</span>
                       </div>
                       <div className="proficiency-modifier">
-                        {skill.isProficient && (
-                          <img src={Gold_Star_Icon} alt="Proficient" />
+                        {skill.proficient && (
+                          <img
+                            src={Gold_Star_Icon}
+                            alt={skill.expertise ? "Expertise" : "Proficient"}
+                            className={skill.expertise ? "is-expertise" : ""}
+                          />
                         )}
                         <span>{skill.modifier}</span>
                       </div>
@@ -306,7 +200,7 @@ const ProficienciesPanel = () => {
       ) : (
         <div className="proficiencies-detailed">
           <section className="detailed-card">
-            {detailedIdentityRows.map((row, index) => (
+            {identityRows.map((row, index) => (
               <div className="detailed-row" key={`${row.label}-${index}`}>
                 <p className="detailed-label">{row.label}</p>
                 <div className="detailed-value-block">
@@ -320,7 +214,7 @@ const ProficienciesPanel = () => {
           {renderDivider("Attributes")}
 
           <section className="detailed-card">
-            {detailedAttributeRows.map((row) => (
+            {attributeRows.map((row) => (
               <div className="detailed-row" key={row.label}>
                 <p className="detailed-label">{row.label}</p>
                 <p className="detailed-value">{row.value}</p>
@@ -328,13 +222,13 @@ const ProficienciesPanel = () => {
             ))}
           </section>
 
-          {renderDivider("Proficiency Bonus (+3)")}
+          {renderDivider(proficiencyLabel)}
 
-          <section className="detailed-card proficiency-summary-list">
-            {detailedProficiencyRows.map((row) => (
-              <div className="proficiency-summary-row" key={row.label}>
-                <span className="proficiency-summary-count">{row.count}</span>
-                <span className="proficiency-summary-label">{row.label}</span>
+          <section className="detailed-card">
+            {proficiencyRows.map((row) => (
+              <div className="detailed-row is-wrapping" key={row.label}>
+                <p className="detailed-label">{row.label}</p>
+                <p className="detailed-value">{row.value}</p>
               </div>
             ))}
           </section>
@@ -342,50 +236,42 @@ const ProficienciesPanel = () => {
           {renderDivider("Saving Throw Bonus")}
 
           <section className="saving-throws-grid">
-            {savingThrowBonuses.map((save) => {
-              const ability = abilityScoresData.find(
-                (entry) => entry.label === save.ability,
-              );
-              const chip = (
-                <div className="saving-throw-chip">
-                  <span>{save.ability}</span>
-                  <strong>{save.bonus}</strong>
-                </div>
-              );
-
-              if (!ability) {
-                return (
-                  <div className="saving-throw-chip" key={save.ability}>
-                    <span>{save.ability}</span>
-                    <strong>{save.bonus}</strong>
-                  </div>
-                );
-              }
-
-              return (
-                <AbilityScorePopup
-                  key={save.ability}
-                  icon={ability.icon}
-                  title={ability.title}
-                  subtitle="Ability"
-                  text={ability.description}
-                  value={ability.value}
-                  savingThrows={ability.savingThrows}
-                  sources={ability.sources}
+            {abilityRows.map((row) => (
+              <AbilityScorePopup
+                key={row.ability}
+                icon={row.icon}
+                title={row.title}
+                subtitle="Ability"
+                text={row.description}
+                value={row.value}
+                savingThrows={row.savingThrows}
+                sources={row.sources}
+              >
+                <div
+                  className={
+                    row.isProficient
+                      ? "saving-throw-chip is-proficient"
+                      : "saving-throw-chip"
+                  }
                 >
-                  {chip}
-                </AbilityScorePopup>
-              );
-            })}
-          </section>
-
-          {renderDivider("Tags")}
-
-          <section className="detailed-tags">
-            {detailedTags.map((tag) => (
-              <span key={tag}>{tag}</span>
+                  <span>{row.ability}</span>
+                  <strong>{formatBonus(row.saveBonus)}</strong>
+                </div>
+              </AbilityScorePopup>
             ))}
           </section>
+
+          {tags.length > 0 && (
+            <>
+              {renderDivider("Tags")}
+
+              <section className="detailed-tags">
+                {tags.map((tag) => (
+                  <span key={tag}>{tag}</span>
+                ))}
+              </section>
+            </>
+          )}
         </div>
       )}
     </article>

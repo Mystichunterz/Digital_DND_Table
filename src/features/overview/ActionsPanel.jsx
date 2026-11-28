@@ -12,10 +12,6 @@ import { useConditions } from "@/state/ConditionsContext";
 import { useCharacterStats } from "@/state/CharacterStatsContext";
 import ResourcePips from "./ResourcePips";
 import {
-  DEFAULT_RESOURCE_MAX,
-  buildInitialResources,
-} from "./actions/resources";
-import {
   PREPARED_TAB_LABELS_BY_CLASS,
   isActionLockedForPreparation,
   sanitizePreparedLimitsByClass,
@@ -111,7 +107,6 @@ const ActionsPanel = () => {
     resources,
     setResources,
     resourceMax,
-    setResourceMax,
     effectiveResourceMax,
     restoreLongRestResources,
     restoreShortRestResources,
@@ -125,27 +120,10 @@ const ActionsPanel = () => {
     onTickConditions: tickConditions,
   });
 
+  // Resources and their maximums live in the shared character store
+  // (useActionResources); this panel only owns its layout and the
+  // prepared-spell picks.
   const handleHydrate = useCallback((saved) => {
-    if (saved.resourceMax && typeof saved.resourceMax === "object") {
-      setResourceMax({
-        ...DEFAULT_RESOURCE_MAX,
-        ...saved.resourceMax,
-        spellSlots: {
-          ...DEFAULT_RESOURCE_MAX.spellSlots,
-          ...(saved.resourceMax.spellSlots ?? {}),
-        },
-      });
-    }
-    if (saved.resources && typeof saved.resources === "object") {
-      setResources({
-        ...buildInitialResources(DEFAULT_RESOURCE_MAX),
-        ...saved.resources,
-        spellSlots: {
-          ...DEFAULT_RESOURCE_MAX.spellSlots,
-          ...(saved.resources.spellSlots ?? {}),
-        },
-      });
-    }
     if (saved.sectionLayouts) {
       setSectionLayouts(normalizeImportedLayouts(saved.sectionLayouts));
     }
@@ -173,8 +151,6 @@ const ActionsPanel = () => {
 
   useActionsPersistence({
     state: {
-      resources,
-      resourceMax,
       sectionLayouts,
       sectionColumns,
       preparedSpellIds,

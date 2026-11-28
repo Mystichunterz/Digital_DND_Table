@@ -19,79 +19,41 @@ import ConditionPopup from "@/components/popups/ConditionPopup";
 import InformationPopup from "@/components/popups/InformationPopup";
 import ResistancePopup from "@/components/popups/ResistancePopup";
 
-import abilityScoresData from "@/data/character/abilityScores";
 import featuresData from "@/data/character/features";
-import {
-  CONDITIONS,
-  getActiveAbilityScoreSources,
-  getActiveSavingThrowSources,
-  resolveConditionText,
-  sumAcBonus,
-} from "@/data/conditionsCatalog";
+import { CLASS_BLURBS, SUBCLASS_BLURBS } from "@/data/character/sheet";
+import { CONDITIONS, resolveConditionText } from "@/data/conditionsCatalog";
 import { useConditions } from "@/state/ConditionsContext";
 import { useCharacterStats } from "@/state/CharacterStatsContext";
+import { useAbilityRows } from "@/state/useAbilityRows";
+import { useSlice } from "@/state/characterStore";
+import { IS_BUILT_IN_CHARACTER, identitySlice } from "@/state/slices";
 
-const BASE_AC = 18;
+// Sariel's portrait, feature list and resistances ship with the app; a
+// character created later starts without them.
+const PORTRAIT = IS_BUILT_IN_CHARACTER ? Sariel_PFP : null;
+const FEATURES = IS_BUILT_IN_CHARACTER ? featuresData : [];
+const RESISTANCES = IS_BUILT_IN_CHARACTER ? resistanceData : [];
+const CLASS_BADGES = { paladin: Vengeance_Paladin_Icon };
 
-const formatBonus = (value) => (value >= 0 ? `+${value}` : `${value}`);
+const initialsOf = (name) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => word[0].toUpperCase())
+    .join("") || "?";
 
 const CharacterSidebar = () => {
   const { activeConditions, applyCondition, removeCondition } = useConditions();
-  const {
-    baseScores,
-    modifiers,
-    abilityScoreModifiers,
-    proficiencyBonus,
-    adjustBaseScore,
-  } = useCharacterStats();
+  const { sheet, classes, modifiers, armorClass, adjustBaseScore } =
+    useCharacterStats();
+  const attributeRows = useAbilityRows();
+  const [identity] = useSlice(identitySlice);
   const [isPickerOpen, setIsPickerOpen] = useState(false);
 
-  const displayedAc = BASE_AC + sumAcBonus(activeConditions);
-  const savingThrowSources = getActiveSavingThrowSources(activeConditions, {
-    modifiers,
-  });
-
-  const augmentSavingThrows = (savingThrows) => {
-    if (!Array.isArray(savingThrows) || savingThrowSources.length === 0) {
-      return savingThrows ?? [];
-    }
-
-    return [
-      ...savingThrows,
-      ...savingThrowSources.map(
-        (source) => `${source.title}, ${formatBonus(source.bonus)}`,
-      ),
-    ];
-  };
-
-  const buildAttributeRow = (attr) => {
-    const ability = attr.label;
-    const base = baseScores[ability] ?? attr.value;
-    const delta = abilityScoreModifiers[ability] ?? 0;
-    const effective = base + delta;
-    const modifier = modifiers[ability] ?? 0;
-    const saveBonus = modifier + (attr.isProficient ? proficiencyBonus : 0);
-    const savingThrows = [`${attr.title}, ${formatBonus(saveBonus)}`];
-    const conditionSources = getActiveAbilityScoreSources(
-      activeConditions,
-      ability,
-    ).map(
-      (source) =>
-        `**${source.delta > 0 ? "+" : ""}${source.delta}** from ${source.title}`,
-    );
-    const sources = [...attr.sources, ...conditionSources];
-
-    return {
-      ...attr,
-      base,
-      delta,
-      value: effective,
-      savingThrows,
-      sources,
-    };
-  };
-
-  const attributeRows = abilityScoresData.map(buildAttributeRow);
+  const gold = identity.coins.find((coin) => coin.code === "GP")?.value ?? 0;
+  const goldLabel = gold.toLocaleString("en-US");
+  const classBadge = CLASS_BADGES[classes[0]?.id] ?? null;
 
   const conditionEntries = activeConditions
     .map((entry) => {
@@ -121,57 +83,67 @@ const CharacterSidebar = () => {
   );
 
   const handleApplyFromPicker = (id) => {
-    applyCondition(id, Number.POSITIVE_INFINITY);
+    applyCondition(id, CONDITIONS[id]?.defaultDurationTurns);
     setIsPickerOpen(false);
   };
 
   return (
     <div className="left-display-content">
       <div className="left-display-header shared-margin">
-        <h5 className="character-name">Sariel Hewlett</h5>
-        <div className="currency">
-          <p>860</p>
+        <h5 className="character-name">{sheet.name}</h5>
+        <div className="currency" title={`${goldLabel} gold`}>
+          <p>{goldLabel}</p>
           <img src={Gold_Icon} alt="GP" className="currency-icon" />
         </div>
       </div>
       <div className="image-container shared-margin">
-        <img src={Sariel_PFP} alt="Character" className="character-image" />
+        {PORTRAIT ? (
+          <img src={PORTRAIT} alt="" className="character-image" />
+        ) : (
+          <div className="character-image is-placeholder" aria-hidden="true">
+            {initialsOf(sheet.name)}
+          </div>
+        )}
       </div>
       <div className="image-container shared-margin">
-        <img src={AC_Icon} alt="AC" className="overlay-image" />
-        <p className="overlay-text">{displayedAc}</p>
+        <img src={AC_Icon} alt="Armour Class" className="overlay-image" />
+        <p className="overlay-text">{armorClass}</p>
       </div>
-      <InformationPopup
-        title="Wood Half-Elf"
-        subtitle="Like their wood elf parent, these half-elves have a quickened stride and an eye for stealth. Yet many break away from isolation in Veraltia's forests to explore the rest of the Realm."
-      >
-        <p className="race shared-margin">Wood Half-Elf</p>
-      </InformationPopup>
-      <div className="image-container shared-margin">
-        <img
-          src={Vengeance_Paladin_Icon}
-          alt="Paladin"
-          className="class-image"
-        />
-      </div>
+      {sheet.race &&
+        (sheet.raceDescription ? (
+          <InformationPopup title={sheet.race} subtitle={sheet.raceDescription}>
+            <p className="race shared-margin">{sheet.race}</p>
+          </InformationPopup>
+        ) : (
+          <p className="race shared-margin">{sheet.race}</p>
+        ))}
+      {classBadge && (
+        <div className="image-container shared-margin">
+          <img src={classBadge} alt="" className="class-image" />
+        </div>
+      )}
       <div className="class-info shared-margin">
-        <InformationPopup
-          title="Paladin (Oath of Vengeance)"
-          subtitle="A promise made so deeply that it becomes divine in itself flows through a Paladin, burning bright enough to inspire allies and smite foes."
-        >
-          <p className="class-level">Level 6 Paladin</p>
-        </InformationPopup>
-        <span className="class-separator"> / </span>
-        <InformationPopup
-          title="Sorcerer (Divine Soul)"
-          subtitle="Divine Soul sorcerers channel innate divine magic, blending sorcerous power with the cleric spell list and a destiny guarded by the gods."
-        >
-          <p className="class-level">Level 3 Sorcerer</p>
-        </InformationPopup>
+        {classes.map((entry) => (
+          <InformationPopup
+            key={entry.id}
+            title={
+              entry.subclass ? `${entry.name} (${entry.subclass})` : entry.name
+            }
+            subtitle={
+              SUBCLASS_BLURBS[entry.subclass] ??
+              CLASS_BLURBS[entry.id] ??
+              `Level ${entry.level} ${entry.name}.`
+            }
+          >
+            <p className="class-level">
+              Level {entry.level} {entry.name}
+            </p>
+          </InformationPopup>
+        ))}
       </div>
       <div className="attributes">
-        {attributeRows.map((attr, index) => (
-          <div key={index} className="attribute-wrapper">
+        {attributeRows.map((attr) => (
+          <div key={attr.label} className="attribute-wrapper">
             {attr.isPrimary && (
               <InformationPopup
                 title="Primary Ability"
@@ -197,7 +169,7 @@ const CharacterSidebar = () => {
               onAdjust={(step) => adjustBaseScore(attr.label, step)}
               isPrimary={attr.isPrimary}
               isProficient={attr.isProficient}
-              savingThrows={augmentSavingThrows(attr.savingThrows)}
+              savingThrows={attr.savingThrows}
               sources={attr.sources}
             >
               <div className="attribute">
@@ -206,7 +178,7 @@ const CharacterSidebar = () => {
                   {attr.isProficient && (
                     <img
                       src={Dice_Icon}
-                      alt="Proficient Ability"
+                      alt="Proficient saving throw"
                       className="proficient-icon"
                     />
                   )}
@@ -335,7 +307,7 @@ const CharacterSidebar = () => {
         />
       </p>
       <div className="resistances shared-margin-small">
-        {resistanceData.map((resistance) => (
+        {RESISTANCES.map((resistance) => (
           <ResistancePopup
             key={resistance.id}
             title={resistance.title}
@@ -365,7 +337,7 @@ const CharacterSidebar = () => {
         />
       </p>
       <div className="features shared-margin">
-        {featuresData.map((feature, index) => (
+        {FEATURES.map((feature, index) => (
           <FeaturePopup
             key={index}
             icon={feature.icon}

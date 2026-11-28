@@ -1,43 +1,10 @@
-import { useMemo, useState } from "react";
-import { characterStateUrl } from "@/api/characterState";
-import { usePersistedDebounce } from "@/state/usePersistedDebounce";
-import { useCharacterStateHydration } from "@/state/useCharacterStateHydration";
-
-const DEFAULT_HEALTH = {
-  currentHp: 61,
-  maxHp: 61,
-  tempHp: 0,
-  adjustment: 8,
-  deathSaves: { successes: 0, failures: 0 },
-};
+import { useHealth } from "@/state/useHealth";
 
 const clampValue = (value, min, max) => Math.min(Math.max(value, min), max);
 
 const parseNumberInput = (value) => {
   const parsed = parseInt(value, 10);
   return Number.isNaN(parsed) ? 0 : parsed;
-};
-
-const sanitizeHealth = (incoming) => {
-  if (!incoming || typeof incoming !== "object") {
-    return { ...DEFAULT_HEALTH, deathSaves: { ...DEFAULT_HEALTH.deathSaves } };
-  }
-
-  const maxHp = Math.max(parseNumberInput(incoming.maxHp), 1);
-  const currentHp = clampValue(parseNumberInput(incoming.currentHp), 0, maxHp);
-  const tempHp = Math.max(parseNumberInput(incoming.tempHp), 0);
-  const adjustment = Math.max(parseNumberInput(incoming.adjustment), 0);
-  const incomingSaves = incoming.deathSaves ?? {};
-  const successes = clampValue(parseNumberInput(incomingSaves.successes), 0, 3);
-  const failures = clampValue(parseNumberInput(incomingSaves.failures), 0, 3);
-
-  return {
-    currentHp,
-    maxHp,
-    tempHp,
-    adjustment,
-    deathSaves: { successes, failures },
-  };
 };
 
 const getHealthTone = (ratio) => {
@@ -48,113 +15,45 @@ const getHealthTone = (ratio) => {
 };
 
 const HealthPanel = () => {
-  const [currentHp, setCurrentHp] = useState(DEFAULT_HEALTH.currentHp);
-  const [maxHp, setMaxHp] = useState(DEFAULT_HEALTH.maxHp);
-  const [tempHp, setTempHp] = useState(DEFAULT_HEALTH.tempHp);
-  const [adjustment, setAdjustment] = useState(DEFAULT_HEALTH.adjustment);
-  const [deathSaves, setDeathSaves] = useState(() => ({
-    ...DEFAULT_HEALTH.deathSaves,
-  }));
-  const isHydrated = useCharacterStateHydration((saved) => {
-    const health = sanitizeHealth(saved.health);
+  const {
+    health,
+    status,
+    applyDamage,
+    applyHeal,
+    setCurrentHp,
+    setMaxHp,
+    setTempHp,
+    setAdjustment,
+    setDeathSaveCount,
+    resetDeathSaves,
+  } = useHealth();
+  const { currentHp, maxHp, tempHp, adjustment, deathSaves } = health;
 
-    setCurrentHp(health.currentHp);
-    setMaxHp(health.maxHp);
-    setTempHp(health.tempHp);
-    setAdjustment(health.adjustment);
-    setDeathSaves(health.deathSaves);
-  });
-
-  usePersistedDebounce({
-    enabled: isHydrated,
-    url: characterStateUrl(),
-    body: {
-      health: { currentHp, maxHp, tempHp, adjustment, deathSaves },
-    },
-  });
-
-  const adjustedCurrentHp = useMemo(
-    () => clampValue(currentHp, 0, maxHp),
-    [currentHp, maxHp],
-  );
-
+  const adjustedCurrentHp = clampValue(currentHp, 0, maxHp);
   const hpRatio = maxHp > 0 ? adjustedCurrentHp / maxHp : 0;
   const tempRatio = maxHp > 0 ? Math.min(tempHp / maxHp, 1) : 0;
   const tone = getHealthTone(hpRatio);
   const isDowned = adjustedCurrentHp === 0;
-  const isStabilized = isDowned && deathSaves.successes >= 3;
-  const isDead = isDowned && deathSaves.failures >= 3;
-
-  const status = isDead
-    ? "dead"
-    : isStabilized
-      ? "stabilized"
-      : isDowned
-        ? "downed"
-        : "alive";
-
-  const applyDamage = (amount) => {
-    if (amount <= 0) return;
-    const tempAbsorbed = Math.min(tempHp, amount);
-    const remainingDamage = amount - tempAbsorbed;
-    setTempHp((prev) => Math.max(prev - tempAbsorbed, 0));
-    setCurrentHp((prev) => clampValue(prev - remainingDamage, 0, maxHp));
-  };
-
-  const applyHeal = (amount) => {
-    if (amount <= 0) return;
-    setCurrentHp((prev) => {
-      const next = clampValue(prev + amount, 0, maxHp);
-      if (prev === 0 && next > 0) {
-        setDeathSaves({ successes: 0, failures: 0 });
-      }
-      return next;
-    });
-  };
 
   const handleHeal = () => applyHeal(adjustment);
   const handleDamage = () => applyDamage(adjustment);
 
-  const handleCurrentHpChange = (event) => {
-    const next = clampValue(parseNumberInput(event.target.value), 0, maxHp);
-    setCurrentHp(next);
-    if (next > 0) {
-      setDeathSaves({ successes: 0, failures: 0 });
-    }
-  };
+  const handleCurrentHpChange = (event) =>
+    setCurrentHp(parseNumberInput(event.target.value));
 
-  const handleMaxHpChange = (event) => {
-    const nextMaxHp = Math.max(parseNumberInput(event.target.value), 1);
-    setMaxHp(nextMaxHp);
-    setCurrentHp((prev) => clampValue(prev, 0, nextMaxHp));
-  };
+  const handleMaxHpChange = (event) =>
+    setMaxHp(parseNumberInput(event.target.value));
 
-  const handleTempHpChange = (event) => {
-    setTempHp(Math.max(parseNumberInput(event.target.value), 0));
-  };
+  const handleTempHpChange = (event) =>
+    setTempHp(parseNumberInput(event.target.value));
 
-  const handleAdjustmentChange = (event) => {
-    setAdjustment(Math.max(parseNumberInput(event.target.value), 0));
-  };
-
-  const setSaveCount = (kind, count) => {
-    setDeathSaves((prev) => {
-      const next = clampValue(count, 0, 3);
-      if (prev[kind] === next) {
-        return prev;
-      }
-      return { ...prev, [kind]: next };
-    });
-  };
+  const handleAdjustmentChange = (event) =>
+    setAdjustment(parseNumberInput(event.target.value));
 
   const togglePip = (kind, index) => {
     const filledCount = deathSaves[kind];
     const next = index + 1 === filledCount ? index : index + 1;
-    setSaveCount(kind, next);
-  };
-
-  const resetDeathSaves = () => {
-    setDeathSaves({ successes: 0, failures: 0 });
+    setDeathSaveCount(kind, next);
   };
 
   const renderPipRow = (kind, label) => {

@@ -8,6 +8,8 @@ import Tier3Glyph from "@/assets/popups/spellbook/Tier_3.png";
 import Tier4Glyph from "@/assets/popups/spellbook/Tier_4.png";
 import Tier5Glyph from "@/assets/popups/spellbook/Tier_5.png";
 import Tier6Glyph from "@/assets/popups/spellbook/Tier_6.png";
+import { ruleResourcesForSheet, sanitizeSheet } from "@/lib/rules/sheet";
+import { SARIEL_SHEET } from "./sheet";
 
 export const SECTION_GLYPHS = {
   "class-action": { kind: "dot" },
@@ -23,29 +25,21 @@ export const SECTION_GLYPHS = {
   "tier-6": { kind: "image", src: Tier6Glyph },
 };
 
-const PALADIN_CLASS_LEVEL = 6;
-const PALADIN_CASTING_ABILITY_SCORE = 14;
-// CHA mod + ½ Paladin level (rounded down, min 1)
-const PALADIN_PREPARED_LIMIT = Math.max(
-  1,
-  Math.floor((PALADIN_CASTING_ABILITY_SCORE - 10) / 2) +
-    Math.floor(PALADIN_CLASS_LEVEL / 2),
-);
+// How many paladin spells the seed sheet can prepare (CHA modifier + half
+// paladin level). Only the starting value: the live limit is saved with
+// the character and moves with level-ups.
+const PALADIN_PREPARED_LIMIT = ruleResourcesForSheet(
+  sanitizeSheet(SARIEL_SHEET, SARIEL_SHEET),
+).preparedLimits.paladin;
 
-const SORCERER_CLASS_LEVEL = 6;
-const SORCERER_CASTING_ABILITY_SCORE = 14;
-
+// Layout of each class tab in the spellbook. The class level, subclass,
+// spell attack and save DC shown in the tab header come from the live
+// character sheet, not from here.
 export const SPELLBOOK_TABS = [
   {
     id: "paladin",
     label: "Paladin",
     crest: PaladinCrest,
-    classLevel: PALADIN_CLASS_LEVEL,
-    castingAbilityScore: PALADIN_CASTING_ABILITY_SCORE,
-    subclassLabel: "Oath of Vengeance",
-    abilityLabel: "CHA",
-    spellSaveDC: 13,
-    spellAttackMod: "+5",
     resourceStrip: { kind: "spell-slots", tiers: [1, 2, 3] },
     preparedLimit: PALADIN_PREPARED_LIMIT,
     sections: [
@@ -91,12 +85,6 @@ export const SPELLBOOK_TABS = [
     id: "sorcerer",
     label: "Sorcerer",
     crest: SorcererCrest,
-    classLevel: SORCERER_CLASS_LEVEL,
-    castingAbilityScore: SORCERER_CASTING_ABILITY_SCORE,
-    subclassLabel: "Draconic Bloodline",
-    abilityLabel: "CHA",
-    spellSaveDC: 13,
-    spellAttackMod: "+5",
     resourceStrip: { kind: "spell-slots", tiers: [1, 2, 3] },
     sections: [
       {

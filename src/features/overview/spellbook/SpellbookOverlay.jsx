@@ -5,6 +5,25 @@ import { SPELLBOOK_TABS } from "./spellbookConfig";
 import { METAMAGIC_OPTIONS } from "../actions/metamagicOptions";
 import { PREPARED_TOGGLE_ROW_KEYS } from "./preparedSpells";
 import SpellSlotIcon from "@/assets/resources/spell_slot.png";
+import { formatBonus } from "@/lib/rules/core";
+import { useCharacterStats } from "@/state/CharacterStatsContext";
+
+// The numbers in a class tab's header, from the live sheet. A tab whose
+// class the character doesn't have falls back to the primary caster.
+const useSpellbookHeaderStats = (classId) => {
+  const { classes, spellcasting, spellcastingAbility, spellAttack, spellDc } =
+    useCharacterStats();
+  const classEntry = classes.find((entry) => entry.id === classId);
+  const casting = spellcasting.find((entry) => entry.classId === classId);
+
+  return {
+    classLevel: classEntry?.level ?? null,
+    subclass: classEntry?.subclass ?? "",
+    ability: casting?.ability ?? spellcastingAbility ?? "—",
+    attackBonus: formatBonus(casting?.attackBonus ?? spellAttack),
+    saveDc: casting?.saveDc ?? spellDc,
+  };
+};
 
 const SpellbookTabStrip = ({
   activeSpellbookTab,
@@ -77,91 +96,101 @@ const SpellbookConfiguredBody = ({
   togglePreparedSpell,
   renderSpellbookIcons,
   renderMetamagicSpellbookIcons,
-}) => (
-  <div className="spellbook-body">
-    <aside className="spellbook-class-rail">
-      <div className="spellbook-class-crest">
-        <img src={config.crest} alt={config.label} draggable={false} />
-      </div>
-      <div className="spellbook-class-badge">Lv {config.classLevel}</div>
-    </aside>
+}) => {
+  const headerStats = useSpellbookHeaderStats(config.id);
 
-    <div className="spellbook-content">
-      <div className="spellbook-subheader">
-        <div className="spellbook-oath">{config.subclassLabel}</div>
-        <div className="spellbook-stat-strip" aria-label="Spellbook stats">
-          <span
-            className="spellbook-stat-pill"
-            title={`Spellcasting ability: ${config.abilityLabel}`}
-          >
-            <span className="spellbook-stat-glyph">★</span>
-            <strong>{config.abilityLabel}</strong>
-          </span>
-          <span className="spellbook-stat-pill" title="Spell Attack Modifier">
-            <img src={SpellSlotIcon} alt="" draggable={false} />
-            <strong>{config.spellAttackMod}</strong>
-          </span>
-          <span className="spellbook-stat-pill" title="Spell Save DC">
-            <span className="spellbook-stat-glyph">DC</span>
-            <strong>{config.spellSaveDC}</strong>
-          </span>
+  return (
+    <div className="spellbook-body">
+      <aside className="spellbook-class-rail">
+        <div className="spellbook-class-crest">
+          <img src={config.crest} alt={config.label} draggable={false} />
+        </div>
+        {headerStats.classLevel !== null && (
+          <div className="spellbook-class-badge">
+            Lv {headerStats.classLevel}
+          </div>
+        )}
+      </aside>
+
+      <div className="spellbook-content">
+        <div className="spellbook-subheader">
+          <div className="spellbook-oath">
+            {headerStats.subclass || config.label}
+          </div>
+          <div className="spellbook-stat-strip" aria-label="Spellbook stats">
+            <span
+              className="spellbook-stat-pill"
+              title={`Spellcasting ability: ${headerStats.ability}`}
+            >
+              <span className="spellbook-stat-glyph">★</span>
+              <strong>{headerStats.ability}</strong>
+            </span>
+            <span className="spellbook-stat-pill" title="Spell Attack Modifier">
+              <img src={SpellSlotIcon} alt="" draggable={false} />
+              <strong>{headerStats.attackBonus}</strong>
+            </span>
+            <span className="spellbook-stat-pill" title="Spell Save DC">
+              <span className="spellbook-stat-glyph">DC</span>
+              <strong>{headerStats.saveDc}</strong>
+            </span>
+          </div>
+        </div>
+
+        <div className="spellbook-pane">
+          {config.sections.map((section) => {
+            const isPrepared = section.id === "prepared";
+            const isMetamagic = section.source === "metamagic";
+            const items = isMetamagic
+              ? METAMAGIC_OPTIONS
+              : (spellbookSectionItems[section.id] ?? []);
+            const tier = section.slotPipsKey;
+            const slotsMax =
+              tier !== undefined ? (resourceMax.spellSlots?.[tier] ?? 0) : 0;
+            const slotsRemaining =
+              tier !== undefined ? (resources.spellSlots?.[tier] ?? 0) : 0;
+            const effectivePreparedLimit =
+              preparedLimitsByClass[config.id] ?? config.preparedLimit;
+            const trailingEmpty =
+              isPrepared && effectivePreparedLimit
+                ? Math.max(0, effectivePreparedLimit - items.length)
+                : 0;
+
+            const preparedSet = new Set(preparedSpellIds[config.id] ?? []);
+            const isToggleRow =
+              isPrepared || PREPARED_TOGGLE_ROW_KEYS.has(section.rowKey);
+            const isCapReached =
+              typeof effectivePreparedLimit === "number" &&
+              preparedSet.size >= effectivePreparedLimit;
+            const onSpellClick = isToggleRow
+              ? (action) => togglePreparedSpell(config.id, action.id)
+              : undefined;
+
+            return (
+              <SpellbookRow
+                key={section.id}
+                glyphKey={section.glyphKey}
+                label={section.label}
+                showLabel={!!section.showLabel}
+                framed={!!section.framed}
+                trailingEmptySlots={trailingEmpty}
+                slotsRemaining={slotsRemaining}
+                slotsMax={slotsMax}
+              >
+                {isMetamagic
+                  ? renderMetamagicSpellbookIcons(items)
+                  : renderSpellbookIcons(items, {
+                      onSpellClick,
+                      preparedSet,
+                      isCapReached,
+                    })}
+              </SpellbookRow>
+            );
+          })}
         </div>
       </div>
-
-      <div className="spellbook-pane">
-        {config.sections.map((section) => {
-          const isPrepared = section.id === "prepared";
-          const isMetamagic = section.source === "metamagic";
-          const items = isMetamagic
-            ? METAMAGIC_OPTIONS
-            : (spellbookSectionItems[section.id] ?? []);
-          const tier = section.slotPipsKey;
-          const slotsMax =
-            tier !== undefined ? (resourceMax.spellSlots?.[tier] ?? 0) : 0;
-          const slotsRemaining =
-            tier !== undefined ? (resources.spellSlots?.[tier] ?? 0) : 0;
-          const effectivePreparedLimit =
-            preparedLimitsByClass[config.id] ?? config.preparedLimit;
-          const trailingEmpty =
-            isPrepared && effectivePreparedLimit
-              ? Math.max(0, effectivePreparedLimit - items.length)
-              : 0;
-
-          const preparedSet = new Set(preparedSpellIds[config.id] ?? []);
-          const isToggleRow =
-            isPrepared || PREPARED_TOGGLE_ROW_KEYS.has(section.rowKey);
-          const isCapReached =
-            typeof effectivePreparedLimit === "number" &&
-            preparedSet.size >= effectivePreparedLimit;
-          const onSpellClick = isToggleRow
-            ? (action) => togglePreparedSpell(config.id, action.id)
-            : undefined;
-
-          return (
-            <SpellbookRow
-              key={section.id}
-              glyphKey={section.glyphKey}
-              label={section.label}
-              showLabel={!!section.showLabel}
-              framed={!!section.framed}
-              trailingEmptySlots={trailingEmpty}
-              slotsRemaining={slotsRemaining}
-              slotsMax={slotsMax}
-            >
-              {isMetamagic
-                ? renderMetamagicSpellbookIcons(items)
-                : renderSpellbookIcons(items, {
-                    onSpellClick,
-                    preparedSet,
-                    isCapReached,
-                  })}
-            </SpellbookRow>
-          );
-        })}
-      </div>
     </div>
-  </div>
-);
+  );
+};
 
 const SpellbookLegacyBody = ({ rows, renderSpellbookIcons }) => (
   <div className="spellbook-body">
