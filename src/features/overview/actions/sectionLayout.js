@@ -1,4 +1,12 @@
 import { ACTION_LIBRARY } from "@/data/actionsCatalog";
+import { IS_BUILT_IN_CHARACTER } from "@/state/slices";
+
+// The ability list was written for the built-in character, whose bar
+// starts with all of it laid out. A character created later starts with
+// just the common actions; their class abilities are dragged in from the
+// Spellbook.
+const isPrefilled = (sectionConfig) =>
+  IS_BUILT_IN_CHARACTER || sectionConfig.categoryId === "common";
 
 export const FILTER_TABS = [
   { id: "all", label: "All" },
@@ -17,9 +25,11 @@ export const FILTER_TABS = [
 export const SECTION_CONFIG = [
   { id: "common", categoryId: "common", label: "Common", defaultColumns: 4 },
   {
+    // Named for the character this list was written for; anyone else
+    // just sees their class abilities here.
     id: "paladin",
     categoryId: "paladin",
-    label: "Paladin",
+    label: IS_BUILT_IN_CHARACTER ? "Paladin" : "Class",
     defaultColumns: 5,
   },
   { id: "items", categoryId: "items", label: "Items", defaultColumns: 4 },
@@ -48,7 +58,9 @@ const LEGACY_LAYOUT_SECTION_IDS = ["mobility", "offense", "support"];
 export const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 
 const buildInitialSectionLayout = (sectionConfig) => {
-  const actions = ACTION_LIBRARY[sectionConfig.categoryId] ?? [];
+  const actions = isPrefilled(sectionConfig)
+    ? (ACTION_LIBRARY[sectionConfig.categoryId] ?? [])
+    : [];
   const slots = Array(SECTION_SLOT_COUNT).fill(null);
 
   actions.forEach((action, index) => {
@@ -125,9 +137,13 @@ const normalizeImportedSectionLayout = (
     seenActionIds.add(actionId);
   }
 
-  const missingActionIds = actions
-    .map((action) => action.id)
-    .filter((actionId) => !seenActionIds.has(actionId));
+  // Abilities added to the list since the layout was saved get a slot —
+  // but only where the bar is meant to show everything.
+  const missingActionIds = isPrefilled(sectionConfig)
+    ? actions
+        .map((action) => action.id)
+        .filter((actionId) => !seenActionIds.has(actionId))
+    : [];
 
   missingActionIds.forEach((actionId) => {
     const slotIndex = normalizedSlots.indexOf(null);

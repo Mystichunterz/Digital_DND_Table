@@ -148,6 +148,22 @@ export const flushCharacterStore = ({ keepalive = false } = {}) => {
   );
 };
 
+// Turns saving off (or back on). Off means nothing in memory is written
+// again — used just before the active character is deleted or replaced by
+// a restored backup, so a late save can't bring the old state back.
+export const setCharacterStorePersistence = (enabled) => {
+  persistenceEnabled = Boolean(enabled);
+  if (!persistenceEnabled) {
+    if (saveTimer) {
+      clearTimeout(saveTimer);
+      saveTimer = null;
+    }
+    dirtyKeys.clear();
+  }
+};
+
+export const isCharacterStorePersisting = () => persistenceEnabled;
+
 // Lets the React tree (PersistenceStatusProvider) observe saves made by
 // this module-level store.
 export const setCharacterStoreSaveObserver = (observer) => {

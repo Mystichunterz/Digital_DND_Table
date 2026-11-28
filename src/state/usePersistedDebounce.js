@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { usePersistenceStatus } from "./PersistenceStatusContext";
 import {
   getCharacterStoreStatus,
+  isCharacterStorePersisting,
   mergeIntoCharacterDocument,
 } from "./characterStore";
 
@@ -71,7 +72,7 @@ export function usePersistedDebounce({
     // remounts (tab switch) hydrates from what was just written.
     mergeIntoCharacterDocument(snapshot);
 
-    if (getCharacterStoreStatus().offline) {
+    if (getCharacterStoreStatus().offline || !isCharacterStorePersisting()) {
       return;
     }
 

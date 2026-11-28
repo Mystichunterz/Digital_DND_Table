@@ -103,7 +103,9 @@ const ActionsPanel = () => {
   } = usePreparedSpellsState();
   const { rollToast, setRollToast } = useRollToast();
   const { activeConditions, applyCondition, tickConditions } = useConditions();
-  const { tokenValues } = useCharacterStats();
+  const { tokenValues, classes } = useCharacterStats();
+  // Metamagic is a sorcerer's toolkit; nobody else gets the rail.
+  const hasMetamagic = classes.some((entry) => entry.id === "sorcerer");
   const { restoreToFull: restoreHealthToFull } = useHealth();
   const {
     inventory,
@@ -489,14 +491,18 @@ const ActionsPanel = () => {
             )}
           </div>
 
-          <div
-            className="actions-metamagic-divider"
-            role="separator"
-            aria-orientation="vertical"
-            aria-hidden="true"
-          />
+          {hasMetamagic && (
+            <>
+              <div
+                className="actions-metamagic-divider"
+                role="separator"
+                aria-orientation="vertical"
+                aria-hidden="true"
+              />
 
-          <MetamagicTray />
+              <MetamagicTray />
+            </>
+          )}
         </div>
       </div>
 

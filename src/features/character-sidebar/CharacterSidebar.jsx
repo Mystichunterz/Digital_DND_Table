@@ -28,6 +28,7 @@ import { useAbilityRows } from "@/state/useAbilityRows";
 import { useSlice } from "@/state/characterStore";
 import { IS_BUILT_IN_CHARACTER, identitySlice } from "@/state/slices";
 import SheetControls from "@/features/character-sheet/SheetControls";
+import CharacterMenu from "@/features/character-menu/CharacterMenu";
 
 // Sariel's portrait, feature list and resistances ship with the app; a
 // character created later starts without them.
@@ -91,6 +92,7 @@ const CharacterSidebar = () => {
   return (
     <div className="left-display-content">
       <div className="left-display-header shared-margin">
+        <CharacterMenu />
         <h5 className="character-name">{sheet.name}</h5>
         <div className="currency" title={`${goldLabel} gold`}>
           <p>{goldLabel}</p>

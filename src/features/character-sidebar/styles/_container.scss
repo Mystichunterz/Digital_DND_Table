@@ -65,6 +65,11 @@
     width: 100%;
   }
 
+  .character-menu {
+    grid-column: 1;
+    justify-self: start;
+  }
+
   .character-name {
     grid-column: 2;
     min-width: 0;
