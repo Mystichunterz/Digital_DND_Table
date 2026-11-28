@@ -1,18 +1,11 @@
 import { forwardRef } from "react";
 
-// Spellbook toggle plus export/import of the action-bar layout. Sits in
-// the panel header; the transfer result shows next to the buttons for a
-// few seconds.
+// The Spellbook toggle in the panel header. Also owns the hidden file
+// input the layout import uses (the Export/Import buttons themselves live
+// in the gear menu) and shows the result of a transfer for a few seconds.
 const ActionsLayoutControls = forwardRef(
   (
-    {
-      isSpellbookOpen,
-      onToggleSpellbook,
-      onExportLayout,
-      onImportLayout,
-      onImportFile,
-      transferMessage,
-    },
+    { isSpellbookOpen, onToggleSpellbook, onImportFile, transferMessage },
     fileInputRef,
   ) => (
     <div className="actions-layout-controls">
@@ -23,22 +16,6 @@ const ActionsLayoutControls = forwardRef(
         aria-pressed={isSpellbookOpen}
       >
         Spellbook
-      </button>
-      <button
-        type="button"
-        onClick={onExportLayout}
-        aria-label="Export Layout"
-        title="Save the action-bar layout as a JSON file"
-      >
-        Export
-      </button>
-      <button
-        type="button"
-        onClick={onImportLayout}
-        aria-label="Import Layout"
-        title="Load an action-bar layout from a JSON file"
-      >
-        Import
       </button>
       <input
         ref={fileInputRef}

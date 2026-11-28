@@ -1,3 +1,5 @@
+import { buildAttack, combineRollModes } from "./combat";
+import { doubleDice, formatDice, parseDice } from "./dice";
 import { substituteTokens } from "./formulas";
 
 const ROLL_KINDS = ["attack", "damage"];
@@ -5,20 +7,12 @@ const ROLL_KINDS = ["attack", "damage"];
 const hasRoll = (action, kind) =>
   typeof action?.rolls?.[kind] === "string" && action.rolls[kind].trim() !== "";
 
-const isWeaponAttackFormula = (formula) =>
-  formula.includes("{STR}") && formula.includes("{PROF}");
-
+// Which of an action's rolls a click asks for: its attack roll normally,
+// its damage roll with Shift held (or when it has no attack roll at all).
+// Returns null for an action with nothing to roll.
 export const pickRollKind = (action, event) => {
   if (event?.shiftKey && hasRoll(action, "damage")) {
     return "damage";
-  }
-
-  if (
-    event?.shiftKey &&
-    !hasRoll(action, "damage") &&
-    hasRoll(action, "attack")
-  ) {
-    return "attack";
   }
 
   for (const kind of ROLL_KINDS) {
@@ -27,47 +21,142 @@ export const pickRollKind = (action, event) => {
     }
   }
 
-  return "attack";
+  return null;
 };
 
-const isWeaponAttackAction = (action) => {
+// Weapon attacks add Strength and proficiency; spell attacks use
+// {SPELL_ATK}. That is how the manifest tells them apart.
+export const isWeaponAttackAction = (action) => {
   const attack = action?.rolls?.attack;
-  return typeof attack === "string" && isWeaponAttackFormula(attack);
+  return (
+    typeof attack === "string" &&
+    attack.includes("{STR}") &&
+    attack.includes("{PROF}")
+  );
 };
 
-const applyGwm = (action, kind, resolved) => {
-  if (!isWeaponAttackAction(action)) {
-    return resolved;
-  }
+const isRangedAction = (action) =>
+  Array.isArray(action?.mechanics) &&
+  action.mechanics.some((mechanic) => mechanic.icon === "ranged");
 
-  if (kind === "attack") {
-    return `${resolved} - 5`;
-  }
+// Great Weapon Master and Great Weapon Fighting only apply in melee.
+export const isMeleeWeaponAttackAction = (action) =>
+  isWeaponAttackAction(action) && !isRangedAction(action);
 
-  if (kind === "damage") {
-    return `${resolved} + 10`;
-  }
-
-  return resolved;
-};
-
-export const toAvraeCommand = (action, kind, options = {}, tokenValues) => {
+// Builds the roll behind an action tile.
+//
+// options: {
+//   tokenValues
+//   gwm                  — the Great Weapon Master toggle is on
+//   greatWeaponFighting  — "off" | "reroll" | "minimum"
+//   mode                 — the player's advantage/disadvantage choice
+//   effects              — collectRollEffects(activeConditions)
+//   critical             — roll damage as a critical hit
+// }
+//
+// → null when the action has no such roll, otherwise
+//   { command, roll, kind, mode, isRider, notes }
+//     command — text for Discord (Avrae)
+//     roll    — parsed dice for rolling locally (see @/lib/dice)
+//     notes   — short labels for what was applied: ["GWM", "Bless", …]
+export const buildActionRoll = (action, kind, options = {}) => {
   const formula = action?.rolls?.[kind];
-
   if (typeof formula !== "string" || formula.trim() === "") {
-    return "!roll EMPTY";
+    return null;
   }
 
+  const {
+    tokenValues,
+    gwm = false,
+    greatWeaponFighting = "off",
+    mode = "normal",
+    effects,
+    critical = false,
+  } = options;
   const trimmed = formula.trim();
 
-  // Rider/appendix formulas (Bless, Hunter's Mark, etc.) start with "+"
-  // and are meant to be pasted after an existing Discord roll line.
+  // Rider formulas (Bless, Hunter's Mark, …) start with "+" and are meant
+  // to be pasted after an existing Discord roll line.
   if (trimmed.startsWith("+")) {
-    return substituteTokens(trimmed, tokenValues);
+    const resolved = substituteTokens(trimmed, tokenValues);
+    const parsed = parseDice(resolved);
+    return {
+      command: resolved,
+      roll: parsed.error ? null : parsed,
+      kind,
+      mode: "normal",
+      isRider: true,
+      notes: [],
+    };
   }
 
-  const resolved = substituteTokens(trimmed, tokenValues);
-  const adjusted = options.gwm ? applyGwm(action, kind, resolved) : resolved;
+  const isWeapon = isWeaponAttackAction(action);
+  const isMelee = isMeleeWeaponAttackAction(action);
+  const useGwm = gwm && isMelee;
+  const useGwf = isMelee ? greatWeaponFighting : "off";
+  const rollMode = combineRollModes(
+    mode,
+    effects?.advantage ? "advantage" : "normal",
+  );
 
-  return `!roll ${adjusted}`;
+  const attackBonuses = [
+    ...(effects?.attackBonuses ?? []),
+    ...(isWeapon ? (effects?.weaponAttackBonuses ?? []) : []),
+  ];
+  const damageBonuses = isWeapon ? (effects?.weaponDamageBonuses ?? []) : [];
+
+  const built = buildAttack({
+    attackFormula: kind === "attack" ? trimmed : "",
+    damageFormula: kind === "damage" ? trimmed : "",
+    tokenValues,
+    mode: rollMode,
+    greatWeaponMaster: useGwm,
+    greatWeaponFighting: useGwf,
+    attackBonuses,
+    damageBonuses,
+  });
+
+  if (kind === "attack" && built.attack) {
+    return {
+      command: built.attack.avrae,
+      roll: built.attack.roll,
+      kind,
+      mode: rollMode,
+      isRider: false,
+      notes: [
+        ...(useGwm ? ["GWM"] : []),
+        ...attackBonuses.map((bonus) => bonus.label),
+      ],
+    };
+  }
+
+  if (kind === "damage" && built.damage) {
+    return {
+      command: critical ? built.damage.avraeCrit : built.damage.avrae,
+      roll: critical ? built.damage.critRoll : built.damage.roll,
+      kind,
+      mode: "normal",
+      isRider: false,
+      critical,
+      notes: [
+        ...(critical ? ["Critical"] : []),
+        ...(useGwm ? ["GWM"] : []),
+        ...damageBonuses.map((bonus) => bonus.label),
+      ],
+    };
+  }
+
+  // A formula the builder couldn't take apart (an attack that isn't a
+  // single d20, say): pass it through as written.
+  const resolved = substituteTokens(trimmed, tokenValues);
+  const parsed = parseDice(resolved);
+  const usable = parsed.error ? null : critical ? doubleDice(parsed) : parsed;
+  return {
+    command: `!roll ${usable ? formatDice(usable) : resolved}`,
+    roll: usable,
+    kind,
+    mode: "normal",
+    isRider: false,
+    notes: critical ? ["Critical"] : [],
+  };
 };

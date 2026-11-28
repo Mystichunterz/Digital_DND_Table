@@ -4,10 +4,16 @@ import {
   lazy,
   useCallback,
   useMemo,
+  useRef,
   useState,
 } from "react";
-import { pickRollKind, toAvraeCommand } from "@/lib/avrae";
-import { CONDITIONS, sumExtraActions } from "@/data/conditionsCatalog";
+import { buildActionRoll, pickRollKind } from "@/lib/avrae";
+import {
+  CONDITIONS,
+  collectRollEffects,
+  sumExtraActions,
+} from "@/data/conditionsCatalog";
+import { performRoll, useCombatSettings } from "@/state/combat";
 import { useConditions } from "@/state/ConditionsContext";
 import { useSlice } from "@/state/characterStore";
 import { useCharacterStats } from "@/state/CharacterStatsContext";
@@ -27,6 +33,8 @@ import {
 import { sectionLayoutsSlice } from "./actions/slices";
 import MetamagicTray from "./actions/MetamagicTray";
 import RollToast from "./actions/RollToast";
+import RollModeToggle from "./actions/RollModeToggle";
+import RollLogButton from "./actions/RollLogButton";
 import OptionTabStrip from "./actions/OptionTabStrip";
 import ActionsLayoutControls from "./actions/ActionsLayoutControls";
 // SpellbookOverlay only mounts when the user opens the spellbook
@@ -97,6 +105,15 @@ const ActionsPanel = () => {
   const { tokenValues } = useCharacterStats();
   const { restoreToFull: restoreHealthToFull } = useHealth();
   const extraActions = sumExtraActions(activeConditions);
+  const { settings: combatSettings, updateSettings: updateCombatSettings } =
+    useCombatSettings();
+  const rollEffects = useMemo(
+    () => collectRollEffects(activeConditions),
+    [activeConditions],
+  );
+  // The action whose last attack roll was a natural 20: its next damage
+  // roll is rolled as a critical hit.
+  const pendingCritRef = useRef(null);
   const {
     resources,
     setResources,
@@ -189,18 +206,70 @@ const ActionsPanel = () => {
     }
 
     const kind = pickRollKind(item, event);
-    const command = toAvraeCommand(
-      item,
-      kind,
-      { gwm: isGwmActive },
-      tokenValues,
-    );
+    // Shift-click on an action that also has an attack roll is the
+    // follow-up damage roll for an attack already made — and paid for.
+    const isFollowUp = kind === "damage" && Boolean(item.rolls?.attack?.trim());
+    const critical =
+      kind === "damage" &&
+      (Boolean(event?.altKey) || pendingCritRef.current === item.id);
 
-    if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(command).catch(() => {});
+    const built = kind
+      ? buildActionRoll(item, kind, {
+          tokenValues,
+          gwm: isGwmActive,
+          greatWeaponFighting: combatSettings.greatWeaponFighting,
+          mode: combatSettings.rollMode,
+          effects: rollEffects,
+          critical,
+        })
+      : null;
+
+    let entry = null;
+    if (built?.roll && combatSettings.rollLocally) {
+      entry = performRoll({
+        label: item.name,
+        kind,
+        roll: built.roll,
+        command: built.command,
+        notes: built.notes,
+      });
     }
 
-    setRollToast({ command, kind, gwm: isGwmActive, id: Date.now() });
+    if (kind === "attack") {
+      pendingCritRef.current = entry?.outcome === "crit" ? item.id : null;
+    } else if (kind === "damage") {
+      pendingCritRef.current = null;
+    }
+
+    const toast = {
+      id: Date.now(),
+      title: item.name,
+      kind,
+      command: built?.command ?? null,
+      entry,
+      notes: built?.notes ?? [],
+      mode: built?.mode ?? "normal",
+      copied: true,
+    };
+
+    if (
+      built?.command &&
+      typeof navigator !== "undefined" &&
+      navigator.clipboard?.writeText
+    ) {
+      navigator.clipboard.writeText(built.command).catch(() => {
+        setRollToast((current) =>
+          current?.id === toast.id ? { ...current, copied: false } : current,
+        );
+      });
+    }
+
+    setRollToast(toast);
+
+    if (isFollowUp) {
+      return;
+    }
+
     consumeForAction(item);
 
     if (item.applies?.condition) {
@@ -288,11 +357,17 @@ const ActionsPanel = () => {
           onToggleSpellbook={() =>
             setIsSpellbookOpen((currentValue) => !currentValue)
           }
-          onExportLayout={exportLayoutAsJson}
-          onImportLayout={triggerLayoutImport}
           onImportFile={importLayoutFromJson}
           transferMessage={layoutTransferMessage}
         />
+
+        <RollModeToggle
+          mode={combatSettings.rollMode}
+          onChange={(rollMode) => updateCombatSettings({ rollMode })}
+          forced={rollEffects.advantage ? "advantage" : null}
+        />
+
+        <RollLogButton />
 
         <RestControls
           max={effectiveResourceMax}
@@ -304,6 +379,8 @@ const ActionsPanel = () => {
           preparedLimitsByClass={preparedLimitsByClass}
           preparedClassLabels={PREPARED_TAB_LABELS_BY_CLASS}
           onUpdatePreparedLimit={updatePreparedLimit}
+          onExportLayout={exportLayoutAsJson}
+          onImportLayout={triggerLayoutImport}
         />
       </header>
 

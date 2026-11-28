@@ -1,0 +1,437 @@
+// Rolling from the action bar: the result toast, the advantage switch and
+// the roll log. The log's list styles are shared with the Calculator page.
+
+// ── roll toast ────────────────────────────────────────────────────────
+
+.actions-roll-toast {
+  position: fixed;
+  bottom: 1.25rem;
+  right: 1.25rem;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 15rem;
+  max-width: min(30rem, calc(100vw - 2.5rem));
+  padding: 0.6rem 0.8rem 0.65rem;
+  border-radius: 0.6rem;
+  background: rgba(18, 14, 10, 0.95);
+  border: 1px solid rgba(214, 189, 158, 0.4);
+  color: rgba(232, 214, 187, 0.95);
+  box-shadow: 0 0.6rem 1.6rem rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+  animation: actions-roll-toast-in 0.18s ease-out;
+}
+
+.actions-roll-toast.is-crit {
+  border-color: var(--color-accent-gold);
+  box-shadow:
+    0 0.6rem 1.6rem rgba(0, 0, 0, 0.55),
+    0 0 1.1rem rgba(var(--color-accent-gold-rgb), 0.45);
+}
+
+.actions-roll-toast.is-fumble {
+  border-color: var(--color-status-error);
+}
+
+.actions-roll-toast-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.actions-roll-toast-kind {
+  text-transform: uppercase;
+  font-size: 0.62rem;
+  letter-spacing: 0.12em;
+  color: rgba(214, 189, 158, 0.75);
+}
+
+.actions-roll-toast-title {
+  color: var(--color-text-highlight);
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.actions-roll-toast-tag {
+  padding: 0.08rem 0.4rem;
+  border-radius: 0.25rem;
+  background: rgba(214, 189, 158, 0.16);
+  color: rgba(245, 224, 191, 0.95);
+  font-size: 0.62rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.actions-roll-toast-tag.is-advantage {
+  background: rgba(108, 229, 186, 0.2);
+  color: var(--color-status-success);
+}
+
+.actions-roll-toast-tag.is-disadvantage {
+  background: rgba(231, 115, 115, 0.2);
+  color: var(--color-status-error-text);
+}
+
+.actions-roll-toast-result {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.actions-roll-toast-total {
+  min-width: 2.4rem;
+  color: var(--color-text-highlight);
+  font-size: 2rem;
+  line-height: 1;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.actions-roll-toast.is-crit .actions-roll-toast-total {
+  color: var(--color-accent-gold);
+}
+
+.actions-roll-toast.is-fumble .actions-roll-toast-total {
+  color: var(--color-status-error-text);
+}
+
+.actions-roll-toast-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  font-family: "JetBrains Mono", "Fira Code", ui-monospace, monospace;
+  font-size: 0.74rem;
+  color: rgba(232, 214, 187, 0.85);
+  overflow-wrap: anywhere;
+}
+
+.actions-roll-toast-outcome {
+  font-family: var(--font-display);
+  font-style: normal;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--color-accent-gold);
+}
+
+.actions-roll-toast.is-fumble .actions-roll-toast-outcome {
+  color: var(--color-status-error-text);
+}
+
+.actions-roll-toast-command-row {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding-top: 0.3rem;
+  border-top: 1px solid rgba(214, 189, 158, 0.18);
+}
+
+.actions-roll-toast-copied {
+  flex: 0 0 auto;
+  text-transform: uppercase;
+  font-size: 0.6rem;
+  letter-spacing: 0.12em;
+  color: rgba(214, 189, 158, 0.7);
+}
+
+.actions-roll-toast-command {
+  font-family: "JetBrains Mono", "Fira Code", ui-monospace, monospace;
+  font-size: 0.78rem;
+  color: rgba(245, 224, 191, 1);
+  overflow-wrap: anywhere;
+}
+
+.actions-roll-toast-plain {
+  font-size: 0.8rem;
+  color: rgba(214, 189, 158, 0.8);
+}
+
+@keyframes actions-roll-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.35rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+// ── advantage switch ──────────────────────────────────────────────────
+
+.roll-mode-toggle {
+  flex: 0 0 auto;
+  display: inline-flex;
+  border: 1px solid rgba(122, 90, 62, 0.82);
+  border-radius: 6px;
+  background: rgba(21, 16, 14, 0.75);
+  overflow: hidden;
+}
+
+.roll-mode-toggle button {
+  min-width: 2.1rem;
+  min-height: clamp(1.45rem, 1.8vw, 1.8rem);
+  padding: 0.14rem 0.4rem;
+  border: 0;
+  border-left: 1px solid rgba(122, 90, 62, 0.5);
+  background: transparent;
+  color: var(--panel-muted);
+  font-size: clamp(0.66rem, 0.1vw + 0.62rem, 0.76rem);
+  line-height: 1.1;
+  cursor: pointer;
+}
+
+.roll-mode-toggle button:first-child {
+  border-left: 0;
+}
+
+.roll-mode-toggle button:hover,
+.roll-mode-toggle button:focus-visible {
+  color: var(--panel-highlight);
+}
+
+.roll-mode-toggle button.is-active {
+  background: rgba(122, 90, 62, 0.5);
+  color: var(--panel-highlight);
+}
+
+.roll-mode-toggle button.is-advantage.is-active {
+  background: rgba(60, 140, 100, 0.45);
+  color: var(--color-status-success);
+}
+
+.roll-mode-toggle button.is-disadvantage.is-active {
+  background: rgba(150, 50, 50, 0.45);
+  color: var(--color-status-error-text);
+}
+
+// A condition is granting this mode whatever the switch says.
+.roll-mode-toggle button.is-forced {
+  box-shadow: inset 0 -2px 0 var(--color-status-success);
+}
+
+// ── roll log ──────────────────────────────────────────────────────────
+
+.roll-log-wrapper {
+  position: relative;
+  flex: 0 0 auto;
+  display: inline-flex;
+}
+
+.roll-log-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: clamp(1.45rem, 1.8vw, 1.8rem);
+  padding: 0.14rem 0.5rem;
+  border: 1px solid rgba(122, 90, 62, 0.82);
+  border-radius: 6px;
+  background: rgba(21, 16, 14, 0.75);
+  color: var(--panel-muted);
+  font-size: clamp(0.66rem, 0.1vw + 0.62rem, 0.76rem);
+  line-height: 1.1;
+  cursor: pointer;
+}
+
+.roll-log-toggle:hover,
+.roll-log-toggle:focus-visible,
+.roll-log-toggle.is-active {
+  color: var(--panel-highlight);
+  box-shadow: inset 0 1px 0 rgba(245, 233, 209, 0.25);
+}
+
+.roll-log-count {
+  min-width: 1.05rem;
+  padding: 0 0.25rem;
+  border-radius: 999px;
+  background: rgba(122, 90, 62, 0.6);
+  color: var(--panel-highlight);
+  font-size: 0.85em;
+  text-align: center;
+}
+
+// Positioned by AnchoredCard (fixed, kept inside the window).
+.roll-log-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: min(26rem, 80vw);
+  padding: 0.7rem;
+  border: 1px solid rgba(122, 90, 62, 0.78);
+  border-radius: 8px;
+  background: rgba(18, 14, 12, 0.97);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55);
+  color: var(--panel-text);
+}
+
+.roll-log-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.roll-log-card-header span {
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--panel-highlight);
+}
+
+.roll-log-card-header button {
+  border: 1px solid rgba(122, 90, 62, 0.85);
+  border-radius: 6px;
+  background: rgba(33, 25, 19, 0.85);
+  color: var(--panel-highlight);
+  padding: 0.2rem 0.55rem;
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.roll-log-card-header button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.roll-log-setting {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid rgba(122, 90, 62, 0.45);
+  border-radius: 6px;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  cursor: pointer;
+}
+
+.roll-log-setting input {
+  margin-top: 0.2rem;
+  accent-color: var(--color-accent-gold);
+}
+
+.roll-log-setting small {
+  display: block;
+  color: var(--panel-muted);
+  font-size: 0.72rem;
+}
+
+.roll-log-empty {
+  margin: 0;
+  color: var(--panel-muted);
+  font-size: 0.82rem;
+  font-style: italic;
+}
+
+.roll-log-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-scrollbar-thumb) var(--color-scrollbar-track);
+}
+
+.roll-log-entry {
+  display: grid;
+  grid-template-columns: 2.6rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.3rem 0.45rem;
+  border: 1px solid rgba(122, 90, 62, 0.35);
+  border-radius: 6px;
+  background: rgba(8, 6, 5, 0.45);
+}
+
+.roll-log-entry.is-crit {
+  border-color: rgba(var(--color-accent-gold-rgb), 0.7);
+}
+
+.roll-log-entry.is-fumble {
+  border-color: rgba(231, 115, 115, 0.6);
+}
+
+.roll-log-total {
+  color: var(--panel-highlight);
+  font-size: 1.25rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.roll-log-entry.is-crit .roll-log-total {
+  color: var(--color-accent-gold);
+}
+
+.roll-log-entry.is-fumble .roll-log-total {
+  color: var(--color-status-error-text);
+}
+
+.roll-log-body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.05rem;
+}
+
+.roll-log-label {
+  color: var(--panel-highlight);
+  font-size: 0.82rem;
+}
+
+.roll-log-label small {
+  margin-left: 0.4rem;
+  color: var(--panel-muted);
+  font-size: 0.66rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.roll-log-text {
+  font-family: "JetBrains Mono", "Fira Code", ui-monospace, monospace;
+  font-size: 0.7rem;
+  color: var(--panel-muted);
+  overflow-wrap: anywhere;
+}
+
+.roll-log-time {
+  color: var(--panel-muted);
+  font-size: 0.66rem;
+  font-variant-numeric: tabular-nums;
+}
+
+// ── gear menu: layout transfer ────────────────────────────────────────
+
+.resource-config-layout {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.resource-config-layout button {
+  border: 1px solid rgba(122, 90, 62, 0.85);
+  border-radius: 6px;
+  background: rgba(33, 25, 19, 0.85);
+  color: var(--panel-highlight);
+  padding: 0.25rem 0.7rem;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.resource-config-layout button:hover,
+.resource-config-layout button:focus-visible {
+  border-color: var(--panel-highlight);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .actions-roll-toast {
+    animation: none;
+  }
+}

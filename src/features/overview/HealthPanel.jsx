@@ -1,3 +1,10 @@
+import { useState } from "react";
+import { collectRollEffects } from "@/data/conditionsCatalog";
+import { parseDice } from "@/lib/dice";
+import { formatBonus } from "@/lib/rules/core";
+import { useCharacterStats } from "@/state/CharacterStatsContext";
+import { useConditions } from "@/state/ConditionsContext";
+import { performRoll } from "@/state/combat";
 import { useHealth } from "@/state/useHealth";
 
 const clampValue = (value, min, max) => Math.min(Math.max(value, min), max);
@@ -35,8 +42,82 @@ const HealthPanel = () => {
   const tone = getHealthTone(hpRatio);
   const isDowned = adjustedCurrentHp === 0;
 
+  const { activeConditions, removeCondition } = useConditions();
+  const { saves, savingThrowBonus } = useCharacterStats();
+  // Set when damage lands while a spell is being concentrated on:
+  // { conditionId, title, dc, result } — result is filled in by the roll.
+  const [concentrationCheck, setConcentrationCheck] = useState(null);
+
+  const rollEffects = collectRollEffects(activeConditions);
+  const concentration = rollEffects.concentratingOn;
+  const constitutionSave = saves.CON.bonus + savingThrowBonus;
+  // Bless adds its d4 to saving throws as well as attacks.
+  const saveDice = rollEffects.attackBonuses
+    .map((bonus) => bonus.expression)
+    .filter((expression) => /d/.test(expression));
+
   const handleHeal = () => applyHeal(adjustment);
-  const handleDamage = () => applyDamage(adjustment);
+
+  const handleDamage = () => {
+    applyDamage(adjustment);
+
+    if (!concentration || adjustment <= 0) {
+      return;
+    }
+
+    // Dropping to 0 hit points ends concentration outright.
+    const absorbed = Math.min(tempHp, adjustment);
+    if (currentHp - (adjustment - absorbed) <= 0) {
+      removeCondition(concentration.id);
+      setConcentrationCheck({
+        conditionId: concentration.id,
+        title: concentration.title,
+        dc: null,
+        result: "lost",
+      });
+      return;
+    }
+
+    setConcentrationCheck({
+      conditionId: concentration.id,
+      title: concentration.title,
+      dc: Math.max(10, Math.floor(adjustment / 2)),
+      result: null,
+    });
+  };
+
+  const rollConcentration = () => {
+    if (!concentrationCheck?.dc) return;
+    const expression = [
+      "1d20",
+      constitutionSave >= 0
+        ? `+ ${constitutionSave}`
+        : `- ${Math.abs(constitutionSave)}`,
+      ...saveDice.map((dice) => `+ ${dice}`),
+    ].join(" ");
+    const entry = performRoll({
+      label: `Concentration (${concentrationCheck.title})`,
+      kind: "save",
+      roll: parseDice(expression),
+      command: `!roll ${expression}`,
+    });
+    const held = entry.total >= concentrationCheck.dc;
+    if (!held) {
+      removeCondition(concentrationCheck.conditionId);
+    }
+    setConcentrationCheck({
+      ...concentrationCheck,
+      result: held ? "held" : "lost",
+      total: entry.total,
+    });
+  };
+
+  const resolveConcentration = (held) => {
+    if (!held && concentrationCheck) {
+      removeCondition(concentrationCheck.conditionId);
+    }
+    setConcentrationCheck(null);
+  };
 
   const handleCurrentHpChange = (event) =>
     setCurrentHp(parseNumberInput(event.target.value));
@@ -192,6 +273,80 @@ const HealthPanel = () => {
           </span>
         </button>
       </div>
+
+      {concentrationCheck && (
+        <section
+          className={
+            concentrationCheck.result
+              ? `concentration-check is-${concentrationCheck.result}`
+              : "concentration-check"
+          }
+          aria-label="Concentration check"
+          role="status"
+        >
+          {concentrationCheck.result === null ? (
+            <>
+              <p className="concentration-check-text">
+                <strong>Concentration</strong> on {concentrationCheck.title}:
+                Constitution save <strong>DC {concentrationCheck.dc}</strong>{" "}
+                <span>
+                  ({formatBonus(constitutionSave)}
+                  {saveDice.map((dice) => ` + ${dice}`).join("")})
+                </span>
+              </p>
+              <div className="concentration-check-actions">
+                <button type="button" onClick={rollConcentration}>
+                  Roll
+                </button>
+                <button
+                  type="button"
+                  onClick={() => resolveConcentration(true)}
+                >
+                  Held
+                </button>
+                <button
+                  type="button"
+                  className="is-lost"
+                  onClick={() => resolveConcentration(false)}
+                >
+                  Lost
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="concentration-check-text">
+                {concentrationCheck.result === "held" ? (
+                  <>
+                    Rolled <strong>{concentrationCheck.total}</strong> against
+                    DC {concentrationCheck.dc} —{" "}
+                    <strong>{concentrationCheck.title} holds.</strong>
+                  </>
+                ) : concentrationCheck.dc === null ? (
+                  <>
+                    Dropped to 0 hit points —{" "}
+                    <strong>{concentrationCheck.title} ends.</strong>
+                  </>
+                ) : (
+                  <>
+                    Rolled <strong>{concentrationCheck.total}</strong> against
+                    DC {concentrationCheck.dc} —{" "}
+                    <strong>{concentrationCheck.title} ends.</strong>
+                  </>
+                )}
+              </p>
+              <div className="concentration-check-actions">
+                <button
+                  type="button"
+                  onClick={() => setConcentrationCheck(null)}
+                >
+                  Dismiss
+                </button>
+              </div>
+            </>
+          )}
+        </section>
+      )}
 
       {isDowned && (
         <section

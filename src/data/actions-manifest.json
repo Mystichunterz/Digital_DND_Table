@@ -372,7 +372,15 @@
       "class": "paladin",
       "subclass": "oath-of-vengeance",
       "spellbookRow": "class-action",
-      "prepared": true
+      "prepared": true,
+      "cost": {
+        "slot": false,
+        "resource": "channelOath"
+      },
+      "applies": {
+        "condition": "vow-of-enmity",
+        "durationTurns": 10
+      }
     },
     {
       "id": "lay-on-hands",
@@ -389,7 +397,10 @@
       "class": "paladin",
       "subclass": "oath-of-vengeance",
       "spellbookRow": "class-action",
-      "prepared": true
+      "prepared": true,
+      "cost": {
+        "slot": false
+      }
     },
     {
       "id": "divine-favor",
@@ -415,7 +426,11 @@
       "class": "paladin",
       "subclass": "oath-of-vengeance",
       "spellbookRow": "tier-1",
-      "prepared": true
+      "prepared": true,
+      "applies": {
+        "condition": "divine-favor",
+        "durationTurns": 10
+      }
     },
     {
       "id": "command",
@@ -627,7 +642,7 @@
       ],
       "description": "Hurl a mote of fire at a target within 120 ft. Ranged spell attack: on hit, 2d10 fire damage (scales with character level). Ignites flammable objects that aren't worn or carried.",
       "class": "sorcerer",
-      "subclass": "draconic-bloodline",
+      "subclass": "divine-soul",
       "spellbookRow": "cantrip"
     },
     {
@@ -670,7 +685,7 @@
       ],
       "description": "Make a melee attack against a creature within 5 ft. On hit, the target takes weapon damage and is sheathed in booming energy until the start of your next turn — if it moves willingly, it takes 1d8 thunder damage. Damage scales at higher levels.",
       "class": "sorcerer",
-      "subclass": "draconic-bloodline",
+      "subclass": "divine-soul",
       "spellbookRow": "cantrip"
     },
     {
@@ -712,7 +727,7 @@
       ],
       "description": "Make a melee attack against a creature within 5 ft. On hit, weapon damage as normal; green fire then leaps to a second creature within 5 ft. of the first for 1d8 + spellcasting modifier fire damage.",
       "class": "sorcerer",
-      "subclass": "draconic-bloodline",
+      "subclass": "divine-soul",
       "spellbookRow": "cantrip"
     },
     {
@@ -753,7 +768,7 @@
       ],
       "description": "Hurl raw sorcerous energy at a target within 120 ft. Ranged spell attack: on hit, 2d8 damage of a chosen type (acid, cold, fire, lightning, poison, psychic, or thunder). Each die that rolls a max value lets you roll one more die (up to your spellcasting modifier in additional dice).",
       "class": "sorcerer",
-      "subclass": "draconic-bloodline",
+      "subclass": "divine-soul",
       "spellbookRow": "cantrip"
     },
     {
@@ -775,7 +790,7 @@
       "description": "Conjure a spectral hand within 30 ft. for 1 minute. As an action, move it 30 ft. and use it to manipulate objects, open unlocked containers, or carry up to 10 lb. Cannot attack, activate magic items, or carry more than 10 lb.",
       "popupIcon": "Mage_Hand_Icon.webp",
       "class": "sorcerer",
-      "subclass": "draconic-bloodline",
+      "subclass": "divine-soul",
       "spellbookRow": "cantrip"
     },
     {
@@ -804,8 +819,12 @@
       "description": "Bless up to three creatures within 30 ft. They each add 1d4 to attack rolls and saving throws while the spell lasts. Concentration, up to 1 minute. Upcast: +1 target per slot level above 1st.",
       "popupIcon": "Bless_Icon.webp",
       "class": "sorcerer",
-      "subclass": "draconic-bloodline",
-      "spellbookRow": "tier-1"
+      "subclass": "divine-soul",
+      "spellbookRow": "tier-1",
+      "applies": {
+        "condition": "bless",
+        "durationTurns": 10
+      }
     },
     {
       "id": "shield",
@@ -820,8 +839,12 @@
       "description": "Reaction triggered by being hit by an attack or targeted by Magic Missile. Gain +5 AC until the start of your next turn — this can retroactively cause the triggering attack to miss, and grants immunity to Magic Missile.",
       "popupIcon": "Shield_Icon.webp",
       "class": "sorcerer",
-      "subclass": "draconic-bloodline",
-      "spellbookRow": "tier-1"
+      "subclass": "divine-soul",
+      "spellbookRow": "tier-1",
+      "applies": {
+        "condition": "shield",
+        "durationTurns": 1
+      }
     },
     {
       "id": "healing-word",
@@ -845,7 +868,7 @@
       "description": "Bonus action. A creature within 60 ft. regains 2d4 + spellcasting modifier (~4) HP. Upcast: +2d4 per slot level above 1st.",
       "popupIcon": "Healing_Word_Icon.webp",
       "class": "sorcerer",
-      "subclass": "draconic-bloodline",
+      "subclass": "divine-soul",
       "spellbookRow": "tier-1"
     },
     {
@@ -861,7 +884,7 @@
       "description": "Three illusory duplicates appear in your space for 1 minute. When a creature targets you with an attack, roll a d20: with three duplicates, 6+ hits a duplicate; with two, 8+; with one, 11+. AC of duplicate = 10 + Dex mod; one hit destroys it.",
       "popupIcon": "Mirror_Image_Icon.webp",
       "class": "sorcerer",
-      "subclass": "draconic-bloodline",
+      "subclass": "divine-soul",
       "spellbookRow": "tier-2"
     },
     {
@@ -890,7 +913,7 @@
       ],
       "description": "Suggest a course of action to one creature within 30 ft. that can hear and understand you. On a failed Wisdom save it pursues the suggestion to the best of its ability for up to 8 hours. Obviously harmful suggestions auto-fail. Concentration.",
       "class": "sorcerer",
-      "subclass": "draconic-bloodline",
+      "subclass": "divine-soul",
       "spellbookRow": "tier-2"
     },
     {
@@ -1123,7 +1146,10 @@
       "class": "paladin",
       "subclass": "oath-of-vengeance",
       "spellbookRow": "tier-2",
-      "prepared": true
+      "prepared": true,
+      "applies": {
+        "condition": "magic-weapon"
+      }
     },
     {
       "id": "aid",
@@ -1323,7 +1349,11 @@
       "class": "paladin",
       "subclass": "oath-of-vengeance",
       "spellbookRow": "class-action",
-      "prepared": true
+      "prepared": true,
+      "cost": {
+        "slot": false,
+        "resource": "channelOath"
+      }
     },
     {
       "id": "bane",
@@ -1386,7 +1416,10 @@
       "subclass": "oath-of-vengeance",
       "spellbookRow": "spell-at-will",
       "prepared": true,
-      "oathSpell": true
+      "oathSpell": true,
+      "applies": {
+        "condition": "hunters-mark"
+      }
     },
     {
       "id": "hold-person",
@@ -1671,7 +1704,7 @@
       ],
       "description": "Shatter. A burst of painfully loud noise erupts at a point within 60 ft. Each creature in a 10-ft. radius sphere takes 3d8 thunder damage on a failed Constitution save (half on success). Upcast: +1d8 per slot level above 2nd.",
       "class": "sorcerer",
-      "subclass": "draconic-bloodline",
+      "subclass": "divine-soul",
       "spellbookRow": "tier-3"
     },
     {

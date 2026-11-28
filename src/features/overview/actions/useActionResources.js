@@ -3,10 +3,9 @@ import { useSlice } from "@/state/characterStore";
 import { resourceMaxSlice, resourcesSlice } from "@/state/slices";
 import {
   DEFAULT_RESOURCE_MAX,
-  TIER_TO_SLOT_LEVEL,
   buildInitialResources,
   clampResourceValue,
-  isSpellAction,
+  payForAction,
 } from "./resources";
 
 // The character's resource ledger: per-resource current values and caps,
@@ -122,52 +121,16 @@ export const useActionResources = ({ extraActions, onTickConditions } = {}) => {
     [setResourceMax, setResources],
   );
 
-  // Spends what an action tile costs: its action-economy slot and, for a
-  // levelled spell, one slot of its tier. All-or-nothing.
+  // Spends what an action tile costs (see getActionCost): its
+  // action-economy slot, a spell slot for a levelled spell, a class
+  // resource for a class feature. All-or-nothing.
   const consumeForAction = useCallback(
     (item) => {
       if (!item) {
         return;
       }
 
-      setResources((current) => {
-        const next = {
-          ...current,
-          spellSlots: { ...current.spellSlots },
-        };
-
-        if (item.kind === "action") {
-          if (next.action <= 0) {
-            return current;
-          }
-          next.action -= 1;
-        } else if (item.kind === "bonus") {
-          if (next.bonus <= 0) {
-            return current;
-          }
-          next.bonus -= 1;
-        } else if (item.kind === "reaction") {
-          if (next.reaction <= 0) {
-            return current;
-          }
-          next.reaction -= 1;
-        }
-
-        const consumesSpellSlot =
-          isSpellAction(item) && item.tier && item.tier !== "C";
-
-        if (consumesSpellSlot) {
-          const slotLevel = TIER_TO_SLOT_LEVEL[item.tier];
-
-          if (!slotLevel || (next.spellSlots[slotLevel] ?? 0) <= 0) {
-            return current;
-          }
-
-          next.spellSlots[slotLevel] -= 1;
-        }
-
-        return next;
-      });
+      setResources((current) => payForAction(item, current) ?? current);
     },
     [setResources],
   );

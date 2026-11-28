@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import AnchoredCard from "@/components/AnchoredCard";
 import SpellSlotIcon from "@/assets/resources/spell_slot.png";
 import ShortRestIcon from "@/assets/resources/short_rest.webp";
 import LongRestIcon from "@/assets/resources/long_rest.png";
@@ -80,6 +81,8 @@ export const RestControls = ({
   preparedLimitsByClass,
   preparedClassLabels,
   onUpdatePreparedLimit,
+  onExportLayout,
+  onImportLayout,
 }) => {
   const [isConfigOpen, setIsConfigOpen] = useState(false);
   const [isConfirmingReset, setIsConfirmingReset] = useState(false);
@@ -88,29 +91,10 @@ export const RestControls = ({
   // resource to its prior value rather than always defaulting to 1.
   const lastVisibleMaxRef = useRef({ spellSlots: {} });
 
-  useEffect(() => {
-    if (!isConfigOpen) {
-      setIsConfirmingReset(false);
-      return undefined;
-    }
-
-    const handlePointerDown = (event) => {
-      const wrapper = configWrapperRef.current;
-      if (wrapper && !wrapper.contains(event.target)) {
-        setIsConfigOpen(false);
-      }
-    };
-    const handleKeyDown = (event) => {
-      if (event.key === "Escape") setIsConfigOpen(false);
-    };
-
-    document.addEventListener("mousedown", handlePointerDown);
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("mousedown", handlePointerDown);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [isConfigOpen]);
+  const closeConfig = () => {
+    setIsConfigOpen(false);
+    setIsConfirmingReset(false);
+  };
 
   const handleResetDefaults = () => {
     if (!isConfirmingReset) {
@@ -194,7 +178,9 @@ export const RestControls = ({
         </button>
 
         {isConfigOpen && (
-          <div
+          <AnchoredCard
+            anchorRef={configWrapperRef}
+            onDismiss={closeConfig}
             className="resource-config-card"
             role="dialog"
             aria-label="Configure resource maximums"
@@ -217,7 +203,7 @@ export const RestControls = ({
                     ? "Click again to reset"
                     : "Reset Defaults"}
                 </button>
-                <button type="button" onClick={() => setIsConfigOpen(false)}>
+                <button type="button" onClick={closeConfig}>
                   Close
                 </button>
               </div>
@@ -293,11 +279,37 @@ export const RestControls = ({
                 </section>
               )}
 
+            {(onExportLayout || onImportLayout) && (
+              <section className="resource-config-section">
+                <h3 className="resource-config-section-title">
+                  Action Bar Layout
+                </h3>
+                <div className="resource-config-layout">
+                  <button
+                    type="button"
+                    onClick={onExportLayout}
+                    aria-label="Export Layout"
+                    title="Save the action-bar layout as a JSON file"
+                  >
+                    Export…
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onImportLayout}
+                    aria-label="Import Layout"
+                    title="Load an action-bar layout from a JSON file"
+                  >
+                    Import…
+                  </button>
+                </div>
+              </section>
+            )}
+
             <p className="resource-config-hint">
               Click the eye to hide a resource; click again to restore. Click
               pips to spend, right-click to restore.
             </p>
-          </div>
+          </AnchoredCard>
         )}
       </div>
     </div>

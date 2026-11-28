@@ -26,29 +26,73 @@ export const isSpellAction = (action) =>
   action?.category === "paladin" ||
   (typeof action?.iconKey === "string" && action.iconKey.startsWith("spells/"));
 
-// The spell slot level an action spends, or null for cantrips and
-// non-spells.
-export const slotLevelForAction = (action) => {
-  if (!isSpellAction(action) || !action.tier || action.tier === "C") {
-    return null;
+const ECONOMY_KINDS = new Set(["action", "bonus", "reaction"]);
+
+// What using an action tile costs:
+//   economy   — "action" | "bonus" | "reaction" | null
+//   slotLevel — the spell slot level spent, or null
+//   resource  — { key, amount } for a class resource (a Channel Divinity
+//               charge, say), or null
+//
+// A levelled spell spends a slot of its tier by default. An ability's
+// manifest entry can override that with `cost`: `{ slot: false }` for
+// class features that aren't slot spells, `{ resource: "channelOath" }`
+// (optionally with `amount`) for ones that draw on a resource instead.
+export const getActionCost = (action) => {
+  if (!action || action.toggle) {
+    return { economy: null, slotLevel: null, resource: null };
   }
-  return TIER_TO_SLOT_LEVEL[action.tier] ?? null;
+
+  const cost = action.cost ?? {};
+  const spendsSlot =
+    cost.slot !== false &&
+    isSpellAction(action) &&
+    Boolean(action.tier) &&
+    action.tier !== "C";
+
+  return {
+    economy: ECONOMY_KINDS.has(action.kind) ? action.kind : null,
+    slotLevel: spendsSlot ? (TIER_TO_SLOT_LEVEL[action.tier] ?? null) : null,
+    resource:
+      typeof cost.resource === "string" && RESOURCE_KEYS.includes(cost.resource)
+        ? { key: cost.resource, amount: Math.max(1, cost.amount ?? 1) }
+        : null,
+  };
 };
 
+// The spell slot level an action spends, or null for cantrips, class
+// features and non-spells.
+export const slotLevelForAction = (action) => getActionCost(action).slotLevel;
+
 export const canAffordAction = (item, resources) => {
-  if (!item || item.toggle === "gwm") return true;
+  if (!item) return true;
 
-  if (item.kind === "action" && (resources.action ?? 0) <= 0) return false;
-  if (item.kind === "bonus" && (resources.bonus ?? 0) <= 0) return false;
-  if (item.kind === "reaction" && (resources.reaction ?? 0) <= 0) return false;
+  const { economy, slotLevel, resource } = getActionCost(item);
 
-  if (isSpellAction(item) && item.tier && item.tier !== "C") {
-    const slotLevel = TIER_TO_SLOT_LEVEL[item.tier];
-    if (!slotLevel || (resources.spellSlots?.[slotLevel] ?? 0) <= 0)
-      return false;
+  if (economy && (resources[economy] ?? 0) <= 0) return false;
+  if (slotLevel && (resources.spellSlots?.[slotLevel] ?? 0) <= 0) return false;
+  if (resource && (resources[resource.key] ?? 0) < resource.amount) {
+    return false;
   }
 
   return true;
+};
+
+// Resources after paying for an action, or null when it can't be afforded
+// (nothing is spent in that case).
+export const payForAction = (item, resources) => {
+  if (!canAffordAction(item, resources)) {
+    return null;
+  }
+
+  const { economy, slotLevel, resource } = getActionCost(item);
+  const next = { ...resources, spellSlots: { ...resources.spellSlots } };
+
+  if (economy) next[economy] -= 1;
+  if (slotLevel) next.spellSlots[slotLevel] -= 1;
+  if (resource) next[resource.key] -= resource.amount;
+
+  return next;
 };
 
 // Adds `delta` (same shape as a resource-max object, values may be

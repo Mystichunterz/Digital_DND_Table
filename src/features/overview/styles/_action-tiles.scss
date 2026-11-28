@@ -90,67 +90,12 @@
   color: rgba(220, 118, 98, 0.95);
 }
 
-.actions-roll-toast {
-  position: fixed;
-  bottom: 1.25rem;
-  right: 1.25rem;
-  z-index: 60;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-  padding: 0.45rem 0.7rem;
-  border-radius: 0.45rem;
-  background: rgba(18, 14, 10, 0.92);
-  border: 1px solid rgba(214, 189, 158, 0.35);
-  color: rgba(232, 214, 187, 0.95);
-  font-size: 0.78rem;
-  letter-spacing: 0.02em;
-  box-shadow: 0 0.5rem 1.25rem rgba(0, 0, 0, 0.45);
-  pointer-events: none;
-  animation: actions-roll-toast-in 0.18s ease-out;
-}
-
-.actions-roll-toast-kind {
-  text-transform: uppercase;
-  font-size: 0.62rem;
-  letter-spacing: 0.12em;
-  color: rgba(214, 189, 158, 0.75);
-}
-
-.actions-roll-toast-gwm {
-  text-transform: uppercase;
-  font-size: 0.62rem;
-  letter-spacing: 0.14em;
-  padding: 0.1rem 0.35rem;
-  border-radius: 0.25rem;
-  background: rgba(220, 118, 98, 0.85);
-  color: rgba(28, 18, 14, 0.95);
-  font-weight: 600;
-}
-
 .action-tile.is-toggle-active {
   outline: 2px solid rgba(255, 196, 96, 0.95);
   outline-offset: -2px;
   box-shadow:
     0 0 0 1px rgba(255, 196, 96, 0.45),
     0 0 0.65rem rgba(255, 196, 96, 0.55);
-}
-
-.actions-roll-toast-command {
-  font-family: "JetBrains Mono", "Fira Code", ui-monospace, monospace;
-  font-size: 0.82rem;
-  color: rgba(245, 224, 191, 1);
-}
-
-@keyframes actions-roll-toast-in {
-  from {
-    opacity: 0;
-    transform: translateY(0.35rem);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
 }
 
 // The tile area is a size container. Tiles are square and normally as
