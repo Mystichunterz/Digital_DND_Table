@@ -1,5 +1,8 @@
 import { forwardRef } from "react";
 
+// Spellbook toggle plus export/import of the action-bar layout. Sits in
+// the panel header; the transfer result shows next to the buttons for a
+// few seconds.
 const ActionsLayoutControls = forwardRef(
   (
     {
@@ -17,14 +20,25 @@ const ActionsLayoutControls = forwardRef(
         type="button"
         className={isSpellbookOpen ? "is-active" : ""}
         onClick={onToggleSpellbook}
+        aria-pressed={isSpellbookOpen}
       >
         Spellbook
       </button>
-      <button type="button" onClick={onExportLayout}>
-        Export Layout
+      <button
+        type="button"
+        onClick={onExportLayout}
+        aria-label="Export Layout"
+        title="Save the action-bar layout as a JSON file"
+      >
+        Export
       </button>
-      <button type="button" onClick={onImportLayout}>
-        Import Layout
+      <button
+        type="button"
+        onClick={onImportLayout}
+        aria-label="Import Layout"
+        title="Load an action-bar layout from a JSON file"
+      >
+        Import
       </button>
       <input
         ref={fileInputRef}
@@ -33,15 +47,18 @@ const ActionsLayoutControls = forwardRef(
         className="actions-layout-file-input"
         onChange={onImportFile}
       />
-      <span
-        className={
-          transferMessage?.type === "error"
-            ? "actions-layout-status is-error"
-            : "actions-layout-status"
-        }
-      >
-        {transferMessage?.text ?? "Import or export icon layout JSON"}
-      </span>
+      {transferMessage?.text && (
+        <span
+          className={
+            transferMessage.type === "error"
+              ? "actions-layout-status is-error"
+              : "actions-layout-status"
+          }
+          role="status"
+        >
+          {transferMessage.text}
+        </span>
+      )}
     </div>
   ),
 );

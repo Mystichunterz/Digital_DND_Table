@@ -10,7 +10,8 @@ import { pickRollKind, toAvraeCommand } from "@/lib/avrae";
 import { CONDITIONS, sumExtraActions } from "@/data/conditionsCatalog";
 import { useConditions } from "@/state/ConditionsContext";
 import { useCharacterStats } from "@/state/CharacterStatsContext";
-import ResourcePips from "./ResourcePips";
+import { useHealth } from "@/state/useHealth";
+import { ResourceBar, RestControls } from "./ResourcePips";
 import {
   PREPARED_TAB_LABELS_BY_CLASS,
   isActionLockedForPreparation,
@@ -102,6 +103,7 @@ const ActionsPanel = () => {
   const [isGwmActive, setIsGwmActive] = useState(false);
   const { activeConditions, applyCondition, tickConditions } = useConditions();
   const { tokenValues } = useCharacterStats();
+  const { restoreToFull: restoreHealthToFull } = useHealth();
   const extraActions = sumExtraActions(activeConditions);
   const {
     resources,
@@ -207,6 +209,11 @@ const ActionsPanel = () => {
         index === targetIndex ? TOTAL_SECTION_COLUMNS : 0,
       ),
     );
+  };
+
+  const handleLongRest = () => {
+    restoreLongRestResources();
+    restoreHealthToFull();
   };
 
   const resetResourceDefaults = () => {
@@ -319,23 +326,39 @@ const ActionsPanel = () => {
 
   return (
     <article className="panel actions-panel">
-      <header className="panel-header">
+      <header className="panel-header actions-panel-header">
         <h2>Actions / Spells</h2>
-      </header>
 
-      <div className="actions-menu">
-        <ResourcePips
-          resources={resources}
+        <ActionsLayoutControls
+          ref={layoutFileInputRef}
+          isSpellbookOpen={isSpellbookOpen}
+          onToggleSpellbook={() =>
+            setIsSpellbookOpen((currentValue) => !currentValue)
+          }
+          onExportLayout={exportLayoutAsJson}
+          onImportLayout={triggerLayoutImport}
+          onImportFile={importLayoutFromJson}
+          transferMessage={layoutTransferMessage}
+        />
+
+        <RestControls
           max={effectiveResourceMax}
           onNewTurn={restoreNewTurnResources}
           onShortRest={restoreShortRestResources}
-          onLongRest={restoreLongRestResources}
-          onAdjust={adjustResource}
+          onLongRest={handleLongRest}
           onUpdateMax={updateResourceMax}
           onResetDefaults={resetResourceDefaults}
           preparedLimitsByClass={preparedLimitsByClass}
           preparedClassLabels={PREPARED_TAB_LABELS_BY_CLASS}
           onUpdatePreparedLimit={updatePreparedLimit}
+        />
+      </header>
+
+      <div className="actions-menu">
+        <ResourceBar
+          resources={resources}
+          max={effectiveResourceMax}
+          onAdjust={adjustResource}
         />
 
         <div className="actions-menu-top">
@@ -347,16 +370,12 @@ const ActionsPanel = () => {
             onSelect={setActiveFilter}
           />
 
-          <ActionsLayoutControls
-            ref={layoutFileInputRef}
-            isSpellbookOpen={isSpellbookOpen}
-            onToggleSpellbook={() =>
-              setIsSpellbookOpen((currentValue) => !currentValue)
-            }
-            onExportLayout={exportLayoutAsJson}
-            onImportLayout={triggerLayoutImport}
-            onImportFile={importLayoutFromJson}
-            transferMessage={layoutTransferMessage}
+          <OptionTabStrip
+            className="actions-category-tabs"
+            ariaLabel="Category focus controls"
+            tabs={CATEGORY_TABS}
+            activeId={maximizedSectionId}
+            onSelect={toggleSectionMaximize}
           />
         </div>
 
@@ -429,14 +448,6 @@ const ActionsPanel = () => {
 
           <MetamagicTray />
         </div>
-
-        <OptionTabStrip
-          className="actions-category-tabs"
-          ariaLabel="Category focus controls"
-          tabs={CATEGORY_TABS}
-          activeId={maximizedSectionId}
-          onSelect={toggleSectionMaximize}
-        />
       </div>
 
       {isSpellbookOpen && (

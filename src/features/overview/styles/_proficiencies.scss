@@ -1,12 +1,8 @@
+// The view toggle doubles as the panel's title; the proficiency bonus
+// sits opposite it.
 .proficiencies-header {
-  align-items: flex-start;
-  flex-wrap: wrap;
-  row-gap: 0.45rem;
-}
-
-.proficiencies-heading-group {
-  display: grid;
-  gap: var(--space-xs);
+  align-items: center;
+  gap: 0.4rem;
 }
 
 .proficiency-view-toggle {
@@ -58,12 +54,17 @@
 .proficiency-bonus {
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: 0.3rem;
   margin: 0;
   padding: 0;
+  white-space: nowrap;
   color: var(--panel-muted);
   font-size: clamp(0.76rem, 0.15vw + 0.72rem, 0.9rem);
+}
+
+.proficiency-bonus strong {
+  color: var(--panel-highlight);
+  font-size: 1.1em;
 }
 
 .proficiency-bonus img {

@@ -1,101 +1,125 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { downscaleImageFile } from "@/lib/images";
+import { defineSlice, useSlice } from "@/state/characterStore";
 
-const toPreviewUrl = (file) => URL.createObjectURL(file);
+const IMAGE_SLOTS = [
+  { key: "background", label: "Background", maxDimension: 1280 },
+  { key: "left", label: "Left", title: "Left character", maxDimension: 640 },
+  { key: "right", label: "Right", title: "Right character", maxDimension: 640 },
+];
+
+const isDataUrl = (value) =>
+  typeof value === "string" && value.startsWith("data:image/");
+
+// The scene images are saved with the character (as downscaled data URLs),
+// so the stage survives a reload.
+const environmentSlice = defineSlice({
+  key: "environment",
+  sanitize: (raw) => {
+    const source = raw && typeof raw === "object" ? raw : {};
+    return Object.fromEntries(
+      IMAGE_SLOTS.map((slot) => [
+        slot.key,
+        isDataUrl(source[slot.key]) ? source[slot.key] : null,
+      ]),
+    );
+  },
+});
 
 const EnvironmentPanel = () => {
-  const [backgroundImage, setBackgroundImage] = useState(null);
-  const [leftCharacter, setLeftCharacter] = useState(null);
-  const [rightCharacter, setRightCharacter] = useState(null);
+  const [images, setImages] = useSlice(environmentSlice);
+  const [error, setError] = useState("");
 
-  useEffect(
-    () => () => {
-      if (backgroundImage) URL.revokeObjectURL(backgroundImage);
-      if (leftCharacter) URL.revokeObjectURL(leftCharacter);
-      if (rightCharacter) URL.revokeObjectURL(rightCharacter);
-    },
-    [backgroundImage, leftCharacter, rightCharacter],
-  );
+  const hasAnyImage = IMAGE_SLOTS.some((slot) => images[slot.key]);
 
-  const updatePreview = (event, currentUrl, setter) => {
+  const handleFile = (slot) => async (event) => {
     const file = event.target.files?.[0];
+    // Let the same file be picked again later.
+    event.target.value = "";
     if (!file) return;
 
-    if (currentUrl) URL.revokeObjectURL(currentUrl);
-    setter(toPreviewUrl(file));
+    try {
+      const { dataUrl } = await downscaleImageFile(file, slot.maxDimension);
+      setImages((current) => ({ ...current, [slot.key]: dataUrl }));
+      setError("");
+    } catch {
+      setError(`Could not read ${file.name}.`);
+    }
+  };
+
+  const clearAll = () => {
+    setImages(Object.fromEntries(IMAGE_SLOTS.map((slot) => [slot.key, null])));
+    setError("");
   };
 
   return (
     <article className="panel environment-panel">
-      <header className="panel-header">
+      <header className="panel-header environment-header">
         <h2>Environment</h2>
+
+        <div className="environment-controls">
+          {IMAGE_SLOTS.map((slot) => (
+            <label
+              key={slot.key}
+              className={images[slot.key] ? "is-set" : ""}
+              title={`Choose the ${(slot.title ?? slot.label).toLowerCase()} image`}
+            >
+              {slot.label}
+              <input
+                type="file"
+                accept="image/*"
+                aria-label={`${slot.title ?? slot.label} image`}
+                onChange={handleFile(slot)}
+              />
+            </label>
+          ))}
+          {hasAnyImage && (
+            <button
+              type="button"
+              className="environment-clear"
+              onClick={clearAll}
+              title="Remove all scene images"
+            >
+              Clear
+            </button>
+          )}
+        </div>
       </header>
 
       <div className="environment-stage">
-        {backgroundImage ? (
+        {images.background ? (
           <img
-            src={backgroundImage}
+            src={images.background}
             alt="Environment background"
             className="environment-background"
           />
         ) : (
           <p className="environment-empty">
-            Upload a background image to begin.
+            {error || "Set the scene — add a background and character art."}
           </p>
         )}
 
-        {leftCharacter && (
+        {images.left && (
           <img
-            src={leftCharacter}
+            src={images.left}
             alt="Left character"
             className="environment-character environment-character-left"
           />
         )}
 
-        {rightCharacter && (
+        {images.right && (
           <img
-            src={rightCharacter}
+            src={images.right}
             alt="Right character"
             className="environment-character environment-character-right"
           />
         )}
-      </div>
 
-      <div className="environment-controls">
-        <label htmlFor="background-upload">
-          Background
-          <input
-            id="background-upload"
-            type="file"
-            accept="image/*"
-            onChange={(event) =>
-              updatePreview(event, backgroundImage, setBackgroundImage)
-            }
-          />
-        </label>
-
-        <label htmlFor="left-character-upload">
-          Left Character
-          <input
-            id="left-character-upload"
-            type="file"
-            accept="image/*"
-            onChange={(event) =>
-              updatePreview(event, leftCharacter, setLeftCharacter)
-            }
-          />
-        </label>
-
-        <label htmlFor="right-character-upload">
-          Right Character
-          <input
-            id="right-character-upload"
-            type="file"
-            accept="image/*"
-            onChange={(event) =>
-              updatePreview(event, rightCharacter, setRightCharacter)
-            }
-          />
-        </label>
+        {error && images.background && (
+          <p className="environment-error" role="alert">
+            {error}
+          </p>
+        )}
       </div>
     </article>
   );

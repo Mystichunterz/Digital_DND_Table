@@ -1,9 +1,15 @@
+// One row: the eleven filters on the left, the three group-focus buttons
+// on the right.
 .actions-menu-top {
-  display: grid;
-  gap: 0.35rem;
+  display: flex;
+  align-items: stretch;
+  gap: clamp(0.4rem, 0.8vw, 0.8rem);
+  min-width: 0;
 }
 
 .actions-filter-strip {
+  flex: 1 1 auto;
+  min-width: 0;
   display: grid;
   grid-template-columns: repeat(11, minmax(0, 1fr));
   gap: 0.2rem;
@@ -34,8 +40,8 @@
 }
 
 .actions-layout-controls {
-  display: grid;
-  grid-template-columns: auto auto auto minmax(0, 1fr);
+  min-width: 0;
+  display: flex;
   align-items: center;
   gap: 0.28rem;
 }
@@ -147,11 +153,33 @@
   }
 }
 
+// The tile area is a size container. Tiles are square and normally as
+// wide as their column; when the panel is short they shrink to a fifth of
+// its height instead, so all five rows stay on screen rather than
+// overflowing the panel.
 .actions-menu-body {
+  container-type: size;
+  // Fifteen tiles across (13 in the groups, 2 in the metamagic rail) by
+  // five down, plus dividers and gaps: this ratio is the height the grid
+  // wants at a given width. The panel is sized from it, and when the
+  // window is too short to grant it the body is simply given less and
+  // the tiles shrink to fit.
+  aspect-ratio: 15.6 / 5;
   min-height: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: start;
   gap: 0.35rem;
+}
+
+// Container units resolve against .actions-menu-body only on its
+// descendants, so the tile size is declared on its children.
+.actions-menu-body > * {
+  --tile-gap: 0.18rem;
+  --tile: min(
+    calc((100cqw - 3.2rem) / 15),
+    calc((100cqh - 4 * var(--tile-gap)) / 5)
+  );
 }
 
 .actions-grid-cluster {
@@ -161,6 +189,7 @@
   --actions-col-3: 4fr;
   position: relative;
   min-height: 0;
+  max-height: 100cqh;
   display: grid;
   grid-template-columns:
     minmax(0, var(--actions-col-1)) var(--actions-divider-size)
@@ -179,8 +208,9 @@
 .actions-grid-section {
   min-height: 0;
   display: grid;
-  grid-template-rows: repeat(5, minmax(0, 1fr));
-  row-gap: 0.18rem;
+  grid-auto-rows: auto;
+  align-content: start;
+  row-gap: var(--tile-gap);
   column-gap: 0;
 }
 
@@ -228,6 +258,8 @@
 
 .action-tile {
   position: relative;
+  width: min(100%, var(--tile));
+  justify-self: center;
   border: 1px solid rgba(117, 91, 66, 0.88);
   border-radius: 6px;
   aspect-ratio: 1 / 1;
@@ -421,6 +453,7 @@
 }
 
 .actions-metamagic-divider {
+  height: 100%;
   width: clamp(0.16rem, 0.28vw, 0.3rem);
   border-radius: 999px;
   background: linear-gradient(
@@ -433,16 +466,16 @@
   pointer-events: none;
 }
 
+// Two columns of the same tiles as the main grid, sized by the same rule.
 .actions-metamagic-rail {
   min-height: 0;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: repeat(5, minmax(0, 1fr));
-  align-content: stretch;
-  gap: 0.18rem;
+  grid-template-columns: repeat(2, var(--tile));
+  grid-auto-rows: var(--tile);
+  align-content: start;
+  gap: var(--tile-gap);
   padding: 0.18rem;
   border: 1px solid rgba(122, 90, 62, 0.72);
   border-radius: 8px;
   background: rgba(18, 14, 12, 0.75);
-  width: clamp(4.4rem, 8vw, 6.4rem);
 }

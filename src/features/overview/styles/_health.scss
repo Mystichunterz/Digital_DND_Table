@@ -1,3 +1,10 @@
+// The panel is a size container: its three stat fields and the
+// damage/heal stepper lay themselves out by the panel's own width rather
+// than the viewport's, so they hold together in a narrow column.
+.health-panel {
+  container: health-panel / inline-size;
+}
+
 .health-stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -8,7 +15,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.45rem;
+  gap: 0.35rem;
+  min-width: 0;
   border: 1px solid rgba(122, 90, 62, 0.7);
   border-radius: 999px;
   background: rgba(20, 16, 13, 0.62);
@@ -42,7 +50,8 @@
 
 .health-stat-input {
   width: 2.6rem;
-  flex: 0 0 auto;
+  min-width: 0;
+  flex: 1 1 2.6rem;
   text-align: right;
   border: none;
   background: transparent;
@@ -68,7 +77,7 @@
 
 .health-stepper {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: stretch;
   border: 1px solid #856a4f;
   border-radius: 12px;
@@ -422,4 +431,37 @@
   background: radial-gradient(circle at 32% 32%, #ff9c9c, #b53b3b 70%);
   border-color: var(--panel-bad);
   box-shadow: 0 0 6px rgba(231, 115, 115, 0.55);
+}
+
+// Narrow column: stack each stat's label over its value and tighten the
+// stepper so "Damage" and "Heal" stay whole.
+@container health-panel (max-width: 21rem) {
+  .health-stat {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.05rem;
+    padding: 0.22rem 0.3rem 0.26rem;
+    border-radius: 10px;
+  }
+
+  .health-stat-label {
+    letter-spacing: 0.08em;
+  }
+
+  .health-stat-input {
+    flex: 0 0 auto;
+    width: 100%;
+    text-align: center;
+  }
+
+  .health-stepper-button {
+    gap: 0.3rem;
+    padding: 0.5rem 0.35rem;
+    font-size: 0.86rem;
+    letter-spacing: 0.04em;
+  }
+
+  .health-stepper-amount {
+    width: 2.6rem;
+  }
 }

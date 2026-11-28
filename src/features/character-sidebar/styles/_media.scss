@@ -1,5 +1,29 @@
-@media (max-width: 900px) {
-  .left-display-wrap .left-display-content {
-    min-height: 24rem;
+// Short windows: shrink the portrait and class crest so the ability
+// scores and conditions sit higher, with less scrolling to reach them.
+@media (max-height: 800px) {
+  .left-display-wrap .left-display-content .image-container .character-image {
+    width: 7.4rem;
+    height: 7.4rem;
+  }
+
+  .left-display-wrap
+    .left-display-content
+    .image-container:has(> .overlay-image) {
+    width: 4.4rem;
+    height: 4.4rem;
+    margin-top: -1.9rem;
+  }
+
+  .left-display-wrap .left-display-content .image-container .overlay-text {
+    font-size: 1.2rem;
+  }
+
+  .left-display-wrap .left-display-content .image-container .class-image {
+    width: 4.6rem;
+    height: 4.6rem;
+  }
+
+  .left-display-wrap .left-display-content .shared-margin {
+    margin-top: 0.5rem;
   }
 }

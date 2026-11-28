@@ -9,14 +9,14 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: var(--resource-box-size);
-  height: var(--resource-box-size);
+  width: var(--rest-button-size);
+  height: var(--rest-button-size);
   padding: 0;
   border: 1px solid rgba(122, 90, 62, 0.85);
   border-radius: 50%;
   background: rgba(33, 25, 19, 0.85);
   color: var(--panel-highlight);
-  font-size: calc(var(--resource-box-size) * 0.7);
+  font-size: calc(var(--rest-button-size) * 0.62);
   line-height: 1;
   cursor: pointer;
 }
@@ -266,4 +266,9 @@ button.resource-config-reset:hover {
   font-size: clamp(0.66rem, 0.1vw + 0.62rem, 0.74rem);
   color: var(--panel-muted);
   font-style: italic;
+}
+
+.resource-config-reset.is-confirming {
+  border-color: var(--color-status-error);
+  color: var(--color-status-error-text);
 }

@@ -120,9 +120,7 @@ const ProficienciesPanel = () => {
   return (
     <article className="panel proficiencies-panel">
       <header className="panel-header proficiencies-header">
-        <div className="proficiencies-heading-group">
-          <h2>{isScrollView ? "Proficiencies" : "Character"}</h2>
-        </div>
+        <h2 className="visually-hidden">Proficiencies</h2>
 
         <div
           className="proficiency-view-toggle"
@@ -148,14 +146,13 @@ const ProficienciesPanel = () => {
             Character
           </button>
         </div>
-      </header>
 
-      {isScrollView && (
-        <p className="proficiency-bonus">
+        <p className="proficiency-bonus" title={proficiencyLabel}>
           <img src={Gold_Star_Icon} alt="" aria-hidden="true" />
-          {proficiencyLabel}
+          <span className="proficiency-bonus-label">Proficiency</span>
+          <strong>{formatBonus(proficiencyBonus)}</strong>
         </p>
-      )}
+      </header>
 
       {isScrollView ? (
         <div className="proficiencies-scroll">
