@@ -19,7 +19,9 @@ export default defineConfig(({ mode }) => {
     server: {
       proxy: {
         "/api": {
-          target: `http://localhost:${apiPort}`,
+          // 127.0.0.1 rather than "localhost": the API binds IPv4 loopback
+          // and Node may resolve localhost to ::1 first.
+          target: `http://127.0.0.1:${apiPort}`,
           changeOrigin: true,
         },
       },

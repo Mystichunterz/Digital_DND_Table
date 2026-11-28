@@ -1,12 +1,15 @@
 // Snapshot a character's current moodboard into the SQLite store, the same
 // way the "Save snapshot" button does.
 // usage: npm run backup:moodboard -- [characterId] [label]
-import path from "node:path";
+// Reads the same database as the API server (DATA_DIR, default ./data).
 import fsSync from "node:fs";
-import { createStateStore } from "../server/state.mjs";
+import { loadEnvFile, resolvePaths } from "../server/config.mjs";
+import { createStateStore, stateDbPath } from "../server/state.mjs";
 
-const ROOT_DIR = process.cwd();
-const STATE_DB_PATH = path.join(ROOT_DIR, "data", "state.db");
+loadEnvFile();
+
+const { dataDir } = resolvePaths();
+const STATE_DB_PATH = stateDbPath(dataDir);
 
 if (!fsSync.existsSync(STATE_DB_PATH)) {
   console.error(`No database at ${STATE_DB_PATH} — nothing to back up.`);
@@ -16,7 +19,7 @@ if (!fsSync.existsSync(STATE_DB_PATH)) {
 const characterId = process.argv[2] ?? "default";
 const label = process.argv[3] ?? `Manual backup ${new Date().toISOString()}`;
 
-const { db, stmts } = createStateStore({ rootDir: ROOT_DIR });
+const { db, stmts } = createStateStore({ dataDir });
 
 const row = stmts.getCharacterState.get(characterId);
 

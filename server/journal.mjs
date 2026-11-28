@@ -1,25 +1,36 @@
 import fs from "node:fs/promises";
+import fsSync from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import matter from "gray-matter";
-import { isPathInside } from "./utils.mjs";
-
-const NOTES_ROOT = path.join(process.cwd(), "notes");
+import { badRequest } from "./errors.mjs";
+import { isPathInside, writeFileAtomic } from "./utils.mjs";
 
 const MAX_TITLE_LEN = 200;
 const MAX_BODY_BYTES = 1024 * 1024;
 const MAX_TAGS = 20;
 const NOTE_ID_RE = /^[a-z0-9][a-z0-9-]{0,80}$/;
 const TAG_RE = /^[a-zA-Z0-9 _-]{1,40}$/;
+const NOTE_EXTENSION = ".md";
 
-const sanitizeNoteId = (rawId) =>
-  String(rawId ?? "")
-    .toLowerCase()
-    .trim()
-    .replace(/\s+/g, "-")
-    .replace(/[^a-z0-9-]/g, "")
-    .replace(/-+/g, "-")
-    .replace(/^-+|-+$/g, "");
+const refuseJavaScriptFrontMatter = () => {
+  throw new Error("JavaScript front matter is not supported.");
+};
+
+// Always passed to gray-matter, for two reasons: by default it eval()s
+// `---js` front matter, and when called without options it caches every
+// document it has ever parsed. Notes are data, and they change on each save.
+const MATTER_OPTIONS = {
+  engines: {
+    javascript: {
+      parse: refuseJavaScriptFrontMatter,
+      stringify: refuseJavaScriptFrontMatter,
+    },
+  },
+};
+
+export const isValidNoteId = (value) =>
+  typeof value === "string" && NOTE_ID_RE.test(value);
 
 const slugifyTitle = (title) =>
   String(title ?? "")
@@ -34,49 +45,47 @@ const slugifyTitle = (title) =>
 const generateNoteId = (title) =>
   `${slugifyTitle(title)}-${crypto.randomBytes(2).toString("hex")}`;
 
-const noteFilePath = (id) => path.join(NOTES_ROOT, `${id}.md`);
-
-export const ensureNotesDirectoryExists = async () => {
-  await fs.mkdir(NOTES_ROOT, { recursive: true });
-};
-
 const validateTags = (rawTags) => {
   if (rawTags === undefined) return [];
   if (!Array.isArray(rawTags)) {
-    throw new Error("tags must be an array of strings.");
+    throw badRequest("tags must be an array of strings.");
   }
   if (rawTags.length > MAX_TAGS) {
-    throw new Error(`tags array exceeds limit of ${MAX_TAGS}.`);
+    throw badRequest(`tags array exceeds limit of ${MAX_TAGS}.`);
   }
   return rawTags.map((tag) => {
     const trimmed = String(tag ?? "").trim();
     if (!TAG_RE.test(trimmed)) {
-      throw new Error(`Invalid tag: ${trimmed}`);
+      throw badRequest(`Invalid tag: ${trimmed}`);
     }
     return trimmed;
   });
 };
 
-const readNoteFile = async (id) => {
-  const filePath = noteFilePath(id);
-  const resolved = path.resolve(filePath);
-  if (!isPathInside(NOTES_ROOT, resolved)) {
-    throw new Error("Note path escapes notes directory.");
+// Unquoted YAML timestamps parse to Date objects; keep them ISO strings.
+const toTimestamp = (value) => {
+  if (value instanceof Date && !Number.isNaN(value.getTime())) {
+    return value.toISOString();
   }
-  const raw = await fs.readFile(filePath, "utf8");
-  const parsed = matter(raw);
+  return String(value ?? new Date().toISOString());
+};
+
+// A note's id is its file name; an `id` in the front matter is informational
+// and never decides which file gets read or written.
+const parseNote = (id, raw) => {
+  const parsed = matter(raw, MATTER_OPTIONS);
   const data = parsed.data ?? {};
   return {
-    id: String(data.id ?? id),
+    id,
     title: String(data.title ?? "Untitled"),
     tags: Array.isArray(data.tags) ? data.tags.map(String) : [],
-    created: String(data.created ?? new Date().toISOString()),
-    updated: String(data.updated ?? new Date().toISOString()),
+    created: toTimestamp(data.created),
+    updated: toTimestamp(data.updated),
     body: parsed.content ?? "",
   };
 };
 
-const writeNoteFile = async (note) => {
+const serializeNote = (note) => {
   const front = {
     id: note.id,
     title: note.title,
@@ -84,47 +93,143 @@ const writeNoteFile = async (note) => {
     created: note.created,
     updated: note.updated,
   };
-  const serialized = matter.stringify(note.body ?? "", front);
-  const filePath = noteFilePath(note.id);
-  const tempPath = `${filePath}.${Date.now()}.${Math.random()
-    .toString(16)
-    .slice(2)}.tmp`;
-  await fs.writeFile(tempPath, serialized, "utf8");
-  await fs.rename(tempPath, filePath);
+  // The body goes in as a file object: handed a bare string, gray-matter
+  // parses the body itself for front matter, so a note starting with `---`
+  // would have its opening lines moved into the metadata.
+  return matter.stringify({ content: note.body ?? "" }, front, MATTER_OPTIONS);
 };
 
-export const registerJournalRoutes = (app) => {
+export const createJournalStore = ({ notesDir, logger = console }) => {
+  const notesRoot = path.resolve(notesDir);
+
+  const ensureNotesDirectoryExists = () => {
+    fsSync.mkdirSync(notesRoot, { recursive: true });
+  };
+
+  // Throws a 400 unless `id` is a well-formed note id that stays inside the
+  // notes directory.
+  const noteFilePath = (id) => {
+    if (!isValidNoteId(id)) {
+      throw badRequest("Invalid note id.");
+    }
+    const filePath = path.join(notesRoot, `${id}${NOTE_EXTENSION}`);
+    if (!isPathInside(notesRoot, filePath)) {
+      throw badRequest("Invalid note path.");
+    }
+    return filePath;
+  };
+
+  // File-name stems of every .md file in the notes directory, valid note
+  // ids or not. A missing directory is an empty journal.
+  const listNoteFileStems = async () => {
+    let entries;
+    try {
+      entries = await fs.readdir(notesRoot, { withFileTypes: true });
+    } catch (error) {
+      if (error.code === "ENOENT") return [];
+      throw error;
+    }
+    return entries
+      .filter((entry) => entry.isFile() && entry.name.endsWith(NOTE_EXTENSION))
+      .map((entry) => entry.name.slice(0, -NOTE_EXTENSION.length));
+  };
+
+  const readNoteFile = async (id) =>
+    parseNote(id, await fs.readFile(noteFilePath(id), "utf8"));
+
+  const writeNoteFile = async (note) => {
+    const filePath = noteFilePath(note.id);
+    await fs.mkdir(notesRoot, { recursive: true });
+    await writeFileAtomic(filePath, serializeNote(note));
+  };
+
+  const listNotes = async ({ includeBody = false } = {}) => {
+    const summaries = [];
+    for (const stem of await listNoteFileStems()) {
+      try {
+        const raw = await fs.readFile(
+          path.join(notesRoot, `${stem}${NOTE_EXTENSION}`),
+          "utf8",
+        );
+        const { body, ...summary } = parseNote(stem, raw);
+        summaries.push(includeBody ? { ...summary, body } : summary);
+      } catch (error) {
+        logger.warn(
+          `[journal] Skipped malformed note file ${stem}${NOTE_EXTENSION}:`,
+          error.message,
+        );
+      }
+    }
+    summaries.sort((a, b) => b.updated.localeCompare(a.updated));
+    return summaries;
+  };
+
+  // Raw file access for backup / restore: whole .md files, front matter
+  // included. Files whose names are not valid note ids cannot be addressed
+  // through the API (or restored), so they are reported rather than exported.
+  const listRawNoteIds = async () => {
+    const ids = [];
+    const skipped = [];
+    for (const stem of await listNoteFileStems()) {
+      (isValidNoteId(stem) ? ids : skipped).push(stem);
+    }
+    ids.sort();
+    return { ids, skipped };
+  };
+
+  // Resolves to null when the note does not exist.
+  const readRawNote = async (id) => {
+    try {
+      return await fs.readFile(noteFilePath(id), "utf8");
+    } catch (error) {
+      if (error.code === "ENOENT") return null;
+      throw error;
+    }
+  };
+
+  const writeRawNote = async (id, markdown) => {
+    const filePath = noteFilePath(id);
+    await fs.mkdir(notesRoot, { recursive: true });
+    await writeFileAtomic(filePath, markdown);
+  };
+
+  const noteExists = async (id) => {
+    try {
+      await fs.access(noteFilePath(id));
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  const deleteNoteFile = async (id) => {
+    await fs.unlink(noteFilePath(id));
+  };
+
+  return {
+    ensureNotesDirectoryExists,
+    listNotes,
+    readNoteFile,
+    writeNoteFile,
+    noteExists,
+    deleteNoteFile,
+    listRawNoteIds,
+    readRawNote,
+    writeRawNote,
+  };
+};
+
+export const registerJournalRoutes = (
+  app,
+  { listNotes, readNoteFile, writeNoteFile, noteExists, deleteNoteFile },
+) => {
   app.get("/api/journal/notes", async (request, response, next) => {
     try {
       const includeBody = String(request.query.include ?? "")
         .split(",")
         .map((part) => part.trim())
         .includes("body");
-      const entries = await fs.readdir(NOTES_ROOT, { withFileTypes: true });
-      const summaries = [];
-      for (const entry of entries) {
-        if (!entry.isFile() || !entry.name.endsWith(".md")) continue;
-        const id = entry.name.slice(0, -3);
-        try {
-          const note = await readNoteFile(id);
-          const summary = {
-            id: note.id,
-            title: note.title,
-            tags: note.tags,
-            created: note.created,
-            updated: note.updated,
-          };
-          if (includeBody) summary.body = note.body;
-          summaries.push(summary);
-        } catch (error) {
-          console.warn(
-            `[journal] Skipped malformed note file ${id}.md:`,
-            error.message,
-          );
-        }
-      }
-      summaries.sort((a, b) => b.updated.localeCompare(a.updated));
-      response.json({ notes: summaries });
+      response.json({ notes: await listNotes({ includeBody }) });
     } catch (error) {
       next(error);
     }
@@ -132,8 +237,8 @@ export const registerJournalRoutes = (app) => {
 
   app.get("/api/journal/notes/:id", async (request, response, next) => {
     try {
-      const id = sanitizeNoteId(request.params.id);
-      if (!id || !NOTE_ID_RE.test(id)) {
+      const id = request.params.id;
+      if (!isValidNoteId(id)) {
         response.status(400).json({ message: "Invalid note id." });
         return;
       }
@@ -171,13 +276,8 @@ export const registerJournalRoutes = (app) => {
       const tags = validateTags(request.body?.tags);
 
       let id = generateNoteId(rawTitle);
-      while (true) {
-        try {
-          await fs.access(noteFilePath(id));
-          id = generateNoteId(rawTitle);
-        } catch {
-          break;
-        }
+      while (await noteExists(id)) {
+        id = generateNoteId(rawTitle);
       }
       const now = new Date().toISOString();
       const note = {
@@ -197,8 +297,8 @@ export const registerJournalRoutes = (app) => {
 
   app.put("/api/journal/notes/:id", async (request, response, next) => {
     try {
-      const id = sanitizeNoteId(request.params.id);
-      if (!id || !NOTE_ID_RE.test(id)) {
+      const id = request.params.id;
+      if (!isValidNoteId(id)) {
         response.status(400).json({ message: "Invalid note id." });
         return;
       }
@@ -246,19 +346,13 @@ export const registerJournalRoutes = (app) => {
 
   app.delete("/api/journal/notes/:id", async (request, response, next) => {
     try {
-      const id = sanitizeNoteId(request.params.id);
-      if (!id || !NOTE_ID_RE.test(id)) {
+      const id = request.params.id;
+      if (!isValidNoteId(id)) {
         response.status(400).json({ message: "Invalid note id." });
         return;
       }
-      const filePath = noteFilePath(id);
-      const resolved = path.resolve(filePath);
-      if (!isPathInside(NOTES_ROOT, resolved)) {
-        response.status(400).json({ message: "Invalid note path." });
-        return;
-      }
       try {
-        await fs.unlink(filePath);
+        await deleteNoteFile(id);
       } catch (error) {
         if (error.code === "ENOENT") {
           response.status(404).json({ message: "Note not found." });
