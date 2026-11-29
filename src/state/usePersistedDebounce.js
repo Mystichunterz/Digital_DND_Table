@@ -1,5 +1,10 @@
 import { useEffect, useRef } from "react";
 import { usePersistenceStatus } from "./PersistenceStatusContext";
+import {
+  getCharacterStoreStatus,
+  isCharacterStorePersisting,
+  mergeIntoCharacterDocument,
+} from "./characterStore";
 
 const DEFAULT_DEBOUNCE_MS = 500;
 
@@ -8,9 +13,16 @@ const DEFAULT_DEBOUNCE_MS = 500;
 // On unmount, immediately flushes any unsent change so navigation
 // between tabs doesn't drop in-flight edits.
 //
+// The body seen on the first enabled render is treated as already saved:
+// it is what hydration just loaded (or the defaults), so sending it back
+// would be a write with nothing to say.
+//
 // Race-safety: `body` is captured into a ref synchronously every render,
 // so the unmount cleanup always sees the latest value even if the user
 // changes state and navigates away before any effect can run.
+//
+// Prefer `useSlice` from ./characterStore for new code — this hook exists
+// for panels that keep their own local copy of a slice.
 export function usePersistedDebounce({
   enabled,
   url,
@@ -22,11 +34,14 @@ export function usePersistedDebounce({
 
   const latestBodyRef = useRef(null);
   const lastSentSerializedRef = useRef(null);
+  const hasBaselineRef = useRef(false);
   const timerRef = useRef(null);
   const urlRef = useRef(url);
   const onErrorRef = useRef(onError);
   const beginSaveRef = useRef(beginSave);
   const endSaveRef = useRef(endSave);
+
+  const serialized = enabled ? JSON.stringify(body) : "";
 
   // Synchronous render-phase ref updates.
   // Safe because we're only writing to refs, not triggering re-renders.
@@ -36,9 +51,11 @@ export function usePersistedDebounce({
   endSaveRef.current = endSave;
   if (enabled) {
     latestBodyRef.current = body;
+    if (!hasBaselineRef.current) {
+      hasBaselineRef.current = true;
+      lastSentSerializedRef.current = serialized;
+    }
   }
-
-  const serialized = enabled ? JSON.stringify(body) : "";
 
   const sendNow = (keepalive) => {
     const snapshot = latestBodyRef.current;
@@ -48,6 +65,14 @@ export function usePersistedDebounce({
 
     const snapshotSerialized = JSON.stringify(snapshot);
     if (snapshotSerialized === lastSentSerializedRef.current) {
+      return;
+    }
+
+    // Keep the shared in-memory document current, so a panel that
+    // remounts (tab switch) hydrates from what was just written.
+    mergeIntoCharacterDocument(snapshot);
+
+    if (getCharacterStoreStatus().offline || !isCharacterStorePersisting()) {
       return;
     }
 

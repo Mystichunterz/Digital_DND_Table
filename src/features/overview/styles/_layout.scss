@@ -26,15 +26,17 @@
   overflow: hidden;
 }
 
+// Health and Spellcasting take what they need; Proficiencies scrolls in
+// whatever is left.
 .overview-left-stack {
-  grid-template-rows: minmax(11.25rem, auto) minmax(0, 1fr) minmax(
-      10.75rem,
-      auto
-    );
+  grid-template-rows: auto minmax(0, 1fr) auto;
 }
 
+// The action bar takes exactly the height its five rows of tiles need
+// (see .actions-menu-body) and the scene gets the rest. On a short window
+// the scene keeps a banner's worth and the tiles shrink instead.
 .overview-right-stack {
-  grid-template-rows: minmax(0, 0.78fr) minmax(0, 1.22fr);
+  grid-template-rows: minmax(7rem, 1fr) minmax(0, auto);
 }
 
 .label {

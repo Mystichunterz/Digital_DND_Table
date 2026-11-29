@@ -55,25 +55,36 @@
   scrollbar-width: thin;
   scrollbar-color: var(--color-scrollbar-thumb) var(--color-scrollbar-track);
 
+  // Name centred, gold pinned to the right; the empty left column mirrors
+  // the gold so the name stays centred without ever running under it.
   .left-display-header {
-    display: flex;
+    display: grid;
+    grid-template-columns: 1fr minmax(0, auto) 1fr;
     align-items: center;
-    justify-content: center;
-    position: relative;
+    column-gap: 0.35rem;
     width: 100%;
   }
 
+  .character-menu {
+    grid-column: 1;
+    justify-self: start;
+  }
+
   .character-name {
+    grid-column: 2;
+    min-width: 0;
     text-align: center;
     margin: 0;
+    overflow-wrap: anywhere;
   }
 
   .currency {
-    position: absolute;
-    right: 0;
+    grid-column: 3;
+    justify-self: end;
     display: flex;
     align-items: center;
     gap: 0.1rem;
+    white-space: nowrap;
   }
 
   .currency-icon {
@@ -91,6 +102,16 @@
       border-radius: 50%;
       object-fit: cover;
       border: 3px solid var(--color-scrollbar-thumb);
+    }
+
+    // No portrait yet: the character's initials on a plain disc.
+    .character-image.is-placeholder {
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle at 50% 35%, #4a382b, #1f1712);
+      color: var(--color-text-highlight);
+      font-size: 2.6rem;
+      letter-spacing: 0.04em;
     }
 
     .overlay-image {
@@ -134,8 +155,10 @@
     margin-top: -1.75rem;
   }
 
+  // One class per line.
   .class-info {
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 0.15rem;

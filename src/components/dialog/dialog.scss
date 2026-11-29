@@ -1,0 +1,189 @@
+// Modal dialog in the panel style. Carries its own copy of the panel
+// palette because it renders outside the page elements that define it.
+
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 5000;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(6, 5, 4, 0.72);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+  animation: dialog-fade-in 0.14s ease-out;
+}
+
+.dialog {
+  --panel-border: var(--color-border-brown-light);
+  --panel-bg: rgba(31, 24, 19, 0.98);
+  --panel-text: var(--color-text-primary);
+  --panel-muted: #ccb190;
+  --panel-highlight: #f5e6ca;
+  --panel-good: var(--color-status-success);
+  --panel-bad: var(--color-status-error);
+
+  display: flex;
+  flex-direction: column;
+  width: min(38rem, 100%);
+  max-height: min(46rem, calc(100dvh - 2rem));
+  border: 2px solid var(--panel-border);
+  border-radius: 12px;
+  background: linear-gradient(
+      170deg,
+      rgba(245, 233, 209, 0.08) 0%,
+      rgba(245, 233, 209, 0.03) 40%,
+      rgba(14, 12, 11, 0.2) 100%
+    ),
+    var(--panel-bg);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.6),
+    inset 0 4px 10px rgba(58, 47, 38, 0.2);
+  color: var(--panel-text);
+  font-family: var(--font-display);
+  outline: none;
+  animation: dialog-rise-in 0.16s ease-out;
+}
+
+.dialog.is-size-small {
+  width: min(28rem, 100%);
+}
+
+.dialog.is-size-large {
+  width: min(58rem, 100%);
+}
+
+.dialog-header {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem 1.1rem 0.7rem;
+  border-bottom: 1px solid rgba(122, 90, 62, 0.55);
+}
+
+.dialog-heading h2 {
+  margin: 0;
+  color: var(--panel-highlight);
+  font-size: 1.35rem;
+  letter-spacing: 0.01em;
+}
+
+.dialog-subtitle {
+  margin: 0.15rem 0 0;
+  color: var(--panel-muted);
+  font-size: var(--font-size-base);
+}
+
+.dialog-close {
+  flex: 0 0 auto;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid rgba(122, 90, 62, 0.82);
+  border-radius: 50%;
+  background: rgba(21, 16, 14, 0.75);
+  color: var(--panel-muted);
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.dialog-close:hover,
+.dialog-close:focus-visible {
+  color: var(--panel-highlight);
+  border-color: var(--panel-highlight);
+}
+
+.dialog-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.9rem 1.1rem;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-scrollbar-thumb) var(--color-scrollbar-track);
+}
+
+.dialog-footer {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  padding: 0.7rem 1.1rem 0.9rem;
+  border-top: 1px solid rgba(122, 90, 62, 0.55);
+}
+
+// Buttons shared by every dialog.
+.dialog-button {
+  min-height: 2.2rem;
+  padding: 0.35rem 1rem;
+  border: 1px solid rgba(122, 90, 62, 0.82);
+  border-radius: 8px;
+  background: rgba(21, 16, 14, 0.75);
+  color: var(--panel-text);
+  font-size: var(--font-size-base);
+  cursor: pointer;
+}
+
+.dialog-button:hover:not(:disabled),
+.dialog-button:focus-visible {
+  border-color: var(--panel-highlight);
+  color: var(--panel-highlight);
+}
+
+.dialog-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.dialog-button.is-primary {
+  border-color: var(--color-accent-gold-dark);
+  background: var(--gradient-accent-gold);
+  color: var(--color-text-on-gold);
+  font-weight: 700;
+}
+
+.dialog-button.is-primary:hover:not(:disabled),
+.dialog-button.is-primary:focus-visible {
+  color: var(--color-text-on-gold);
+  filter: brightness(1.1);
+}
+
+.dialog-button.is-danger {
+  border-color: var(--color-status-error);
+  color: var(--color-status-error-text);
+}
+
+.dialog-footer-note {
+  margin: 0 auto 0 0;
+  color: var(--color-status-error-text);
+  font-size: var(--font-size-sm);
+}
+
+@keyframes dialog-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes dialog-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog-backdrop,
+  .dialog {
+    animation: none;
+  }
+}

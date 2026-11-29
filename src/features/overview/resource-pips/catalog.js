@@ -15,8 +15,11 @@ export const TIER_LABELS = {
   4: "IV",
   5: "V",
   6: "VI",
+  7: "VII",
+  8: "VIII",
+  9: "IX",
 };
-export const TIER_KEYS = [1, 2, 3, 4, 5, 6];
+export const TIER_KEYS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 
 export const SINGLE_RESOURCES = [
   { key: "action", iconSrc: ActionIcon, kind: "action", label: "Action" },

@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Outlet } from "react-router-dom";
 import TabBar from "./TabBar";
+import CharacterStateGate from "./CharacterStateGate";
 import CharacterSidebar from "@/features/character-sidebar/CharacterSidebar";
 import PersistenceIndicator from "./PersistenceIndicator";
 import { ConditionsProvider } from "@/state/ConditionsContext";
@@ -27,28 +28,30 @@ const AppLayout = () => {
 
   return (
     <PersistenceStatusProvider>
-      <ConditionsProvider>
-        <CharacterStatsProvider>
-          <div className="shell">
-            <aside className="left-panel">
-              <div className="left-display-wrap">
-                <CharacterSidebar />
-              </div>
-            </aside>
+      <CharacterStateGate>
+        <ConditionsProvider>
+          <CharacterStatsProvider>
+            <div className="shell">
+              <aside className="left-panel">
+                <div className="left-display-wrap">
+                  <CharacterSidebar />
+                </div>
+              </aside>
 
-            <main className="right-panel">
-              <div className="right-pane">
-                <TabBar />
+              <main className="right-panel">
+                <div className="right-pane">
+                  <TabBar />
 
-                <section className="right-surface">
-                  <Outlet />
-                </section>
-              </div>
-            </main>
-          </div>
-          <PersistenceIndicator />
-        </CharacterStatsProvider>
-      </ConditionsProvider>
+                  <section className="right-surface">
+                    <Outlet />
+                  </section>
+                </div>
+              </main>
+            </div>
+          </CharacterStatsProvider>
+        </ConditionsProvider>
+      </CharacterStateGate>
+      <PersistenceIndicator />
     </PersistenceStatusProvider>
   );
 };

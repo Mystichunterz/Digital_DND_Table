@@ -1,7 +1,7 @@
 {
   "name": "digital_dnd_table",
   "private": true,
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "BG3-styled D&D companion app: character sheet, action HUD, spellbook, journal and asset manager.",
   "type": "module",
   "engines": {
@@ -18,6 +18,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
+    "check:layout": "node scripts/check-layout.mjs",
+    "backup": "node scripts/backup.mjs",
     "backup:moodboard": "node scripts/backup-moodboard.mjs"
   },
   "dependencies": {
@@ -46,6 +48,7 @@
     "eslint-plugin-react-refresh": "^0.4.16",
     "globals": "^15.14.0",
     "jsdom": "^29.1.1",
+    "playwright-core": "^1.65.1",
     "prettier": "^3.4.2",
     "sass-embedded": "^1.83.3",
     "vite": "^6.0.5",

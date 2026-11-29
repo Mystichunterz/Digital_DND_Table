@@ -36,8 +36,19 @@ describe("ActionsPanel — smoke", () => {
       screen.getByRole("complementary", { name: /Metamagic options/i }),
     ).toBeTruthy();
 
-    // Layout controls (the ActionsLayoutControls extraction)
+    // Header controls
     expect(screen.getByRole("button", { name: /^Spellbook$/ })).toBeTruthy();
+    expect(
+      screen.getByRole("radiogroup", { name: /Attack roll mode/i }),
+    ).toBeTruthy();
+
+    // Layout export/import live in the gear menu
+    expect(
+      screen.queryByRole("button", { name: /^Export Layout$/ }),
+    ).toBeNull();
+    fireEvent.click(
+      screen.getByRole("button", { name: /Configure resources/i }),
+    );
     expect(
       screen.getByRole("button", { name: /^Export Layout$/ }),
     ).toBeTruthy();

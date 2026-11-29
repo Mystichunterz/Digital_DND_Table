@@ -7,7 +7,9 @@ const companionsData = [
     race: "Fey Warhorse",
     alignment: "Neutral",
     xp: 0,
-    ac: 18,
+    // The sheet gives the steed AC 12 (10 + the level of the slot it was
+    // summoned with).
+    ac: 12,
     hp: { current: 25, max: 25 },
     tempHp: 0,
     speed: 60,

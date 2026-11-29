@@ -19,16 +19,18 @@ export default defineConfig(({ mode }) => {
     server: {
       proxy: {
         "/api": {
-          target: `http://localhost:${apiPort}`,
+          // 127.0.0.1 rather than "localhost": the API binds IPv4 loopback
+          // and Node may resolve localhost to ::1 first.
+          target: `http://127.0.0.1:${apiPort}`,
           changeOrigin: true,
         },
       },
     },
     build: {
-      // Inline action/item icons (all <10KB) into the JS bundle so they
-      // render at full size on first paint instead of flashing tiny while
-      // their HTTP requests resolve.
-      assetsInlineLimit: 12288,
+      // Icons are emitted as files (Vite still inlines anything under 4 KB).
+      // Inlining all of them as base64 made the entry chunk 600 KB that gzip
+      // could not shrink; tiles have a fixed size, so nothing shifts while
+      // an icon loads, and actionsCatalog warms the cache when idle.
       rollupOptions: {
         output: {
           manualChunks: {
@@ -51,6 +53,7 @@ export default defineConfig(({ mode }) => {
     test: {
       environment: "jsdom",
       globals: false,
+      setupFiles: ["./src/test/setup.js"],
       include: [
         "src/**/*.{test,spec}.{js,jsx}",
         "server/**/*.{test,spec}.mjs",

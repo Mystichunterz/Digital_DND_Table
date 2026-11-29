@@ -8,7 +8,8 @@
 .background-page,
 .companions-page,
 .inventory-page,
-.calculator-page {
+.calculator-page,
+.anchored-card {
   // Where a global token exists, ride it so palette tweaks cascade. Where
   // panels want a different shade (creamier muted/highlight, semi-opaque
   // backgrounds), keep the local literal.
@@ -57,4 +58,13 @@
   font-size: clamp(1.02rem, 0.35vw + 0.88rem, 1.3rem);
   color: var(--panel-highlight);
   letter-spacing: 0.01em;
+}
+
+// Drop-down cards (see AnchoredCard) float above the panels but below
+// dialogs and hover popups.
+.anchored-card {
+  z-index: 3000;
+  font-family: var(--font-display);
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-scrollbar-thumb) var(--color-scrollbar-track);
 }

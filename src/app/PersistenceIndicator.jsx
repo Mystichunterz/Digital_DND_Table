@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { usePersistenceStatus } from "@/state/PersistenceStatusContext";
+import { useCharacterStoreStatus } from "@/state/characterStore";
 import "./persistence-indicator.scss";
 
 // On localhost the API answers in single-digit ms, which would make
@@ -17,6 +18,7 @@ const formatRelative = (ms) => {
 const PersistenceIndicator = () => {
   const { loadingCount, savingCount, lastSavedAt, lastError } =
     usePersistenceStatus();
+  const { offline } = useCharacterStoreStatus();
   const [now, setNow] = useState(() => Date.now());
   const [showLoading, setShowLoading] = useState(false);
   const [showSaving, setShowSaving] = useState(false);
@@ -50,7 +52,13 @@ const PersistenceIndicator = () => {
 
   let kind;
   let label;
-  if (showLoading) {
+  let detail;
+  if (offline) {
+    kind = "offline";
+    label = "Offline — changes are not saved";
+    detail =
+      "The local API server could not be reached when the page loaded. Start it with `npm run dev` and reload.";
+  } else if (showLoading) {
     kind = "loading";
     label = "Loading saved state…";
   } else if (showSaving) {
@@ -71,7 +79,10 @@ const PersistenceIndicator = () => {
       className={`persistence-indicator is-${kind}`}
       role="status"
       aria-live="polite"
-      title={lastError ? String(lastError?.message ?? lastError) : undefined}
+      title={
+        detail ??
+        (lastError ? String(lastError?.message ?? lastError) : undefined)
+      }
     >
       <span className="persistence-indicator-dot" aria-hidden="true" />
       <span className="persistence-indicator-label">{label}</span>

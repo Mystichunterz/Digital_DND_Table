@@ -1,19 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useSlice } from "@/state/characterStore";
 import {
   DEFAULT_SECTION_COLUMNS,
   TOTAL_SECTION_COLUMNS,
   clamp,
 } from "./sectionLayout";
+import { sectionColumnsSlice } from "./slices";
 
 // Owns the section grid's draggable column dividers. Returns the
 // ref the cluster needs, the current `sectionColumns`, the drag
 // state needed for live preview rendering, and the handlers wired
 // to the divider buttons. The parent doesn't need to think about
 // pointer listeners or boundary maths.
-export const useDividerDrag = ({ initialColumns } = {}) => {
-  const [sectionColumns, setSectionColumns] = useState(
-    initialColumns ?? DEFAULT_SECTION_COLUMNS,
-  );
+export const useDividerDrag = () => {
+  const [sectionColumns, setSectionColumns] = useSlice(sectionColumnsSlice);
   const [draggedDivider, setDraggedDivider] = useState(null);
   const [dragPreviewRatio, setDragPreviewRatio] = useState(null);
   const gridClusterRef = useRef(null);
@@ -113,7 +113,13 @@ export const useDividerDrag = ({ initialColumns } = {}) => {
       window.removeEventListener("pointerup", stopDragging);
       window.removeEventListener("pointercancel", stopDragging);
     };
-  }, [draggedDivider, dragPreviewRatio, getPointerRatio, getSnappedColumns]);
+  }, [
+    draggedDivider,
+    dragPreviewRatio,
+    getPointerRatio,
+    getSnappedColumns,
+    setSectionColumns,
+  ]);
 
   const startDividerDrag = useCallback(
     (dividerIndex, event) => {
@@ -130,7 +136,7 @@ export const useDividerDrag = ({ initialColumns } = {}) => {
 
   const resetDividers = useCallback(() => {
     setSectionColumns(DEFAULT_SECTION_COLUMNS);
-  }, []);
+  }, [setSectionColumns]);
 
   return {
     gridClusterRef,

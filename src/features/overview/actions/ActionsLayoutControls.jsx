@@ -1,15 +1,11 @@
 import { forwardRef } from "react";
 
+// The Spellbook toggle in the panel header. Also owns the hidden file
+// input the layout import uses (the Export/Import buttons themselves live
+// in the gear menu) and shows the result of a transfer for a few seconds.
 const ActionsLayoutControls = forwardRef(
   (
-    {
-      isSpellbookOpen,
-      onToggleSpellbook,
-      onExportLayout,
-      onImportLayout,
-      onImportFile,
-      transferMessage,
-    },
+    { isSpellbookOpen, onToggleSpellbook, onImportFile, transferMessage },
     fileInputRef,
   ) => (
     <div className="actions-layout-controls">
@@ -17,14 +13,9 @@ const ActionsLayoutControls = forwardRef(
         type="button"
         className={isSpellbookOpen ? "is-active" : ""}
         onClick={onToggleSpellbook}
+        aria-pressed={isSpellbookOpen}
       >
         Spellbook
-      </button>
-      <button type="button" onClick={onExportLayout}>
-        Export Layout
-      </button>
-      <button type="button" onClick={onImportLayout}>
-        Import Layout
       </button>
       <input
         ref={fileInputRef}
@@ -33,15 +24,18 @@ const ActionsLayoutControls = forwardRef(
         className="actions-layout-file-input"
         onChange={onImportFile}
       />
-      <span
-        className={
-          transferMessage?.type === "error"
-            ? "actions-layout-status is-error"
-            : "actions-layout-status"
-        }
-      >
-        {transferMessage?.text ?? "Import or export icon layout JSON"}
-      </span>
+      {transferMessage?.text && (
+        <span
+          className={
+            transferMessage.type === "error"
+              ? "actions-layout-status is-error"
+              : "actions-layout-status"
+          }
+          role="status"
+        >
+          {transferMessage.text}
+        </span>
+      )}
     </div>
   ),
 );

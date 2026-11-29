@@ -13,7 +13,7 @@ describe("CalculatorPanel — smoke", () => {
   it("renders the heading, input, dice + token chips, and the resolved command", () => {
     renderWithProviders(<CalculatorPanel />);
 
-    expect(screen.getByRole("heading", { name: /Calculator/i })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: /Dice Roller/i })).toBeTruthy();
     expect(screen.getByPlaceholderText(/1d20\+\{PROF\}\+\{STR\}/)).toBeTruthy();
 
     // At least one quick die chip and one token chip render.

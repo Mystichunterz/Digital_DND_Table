@@ -1,101 +1,465 @@
+// Calculator page: the attack calculator on the left, the dice roller and
+// the shared roll log stacked on the right. The page fills the tab and
+// each panel scrolls on its own. (Roll log list styles live with the
+// action bar's — see overview/styles/_combat.scss.)
+
 .calculator-page {
   width: 100%;
   height: 100%;
-  display: flex;
-  padding: clamp(0.65rem, 0.9vw, 1.05rem);
-  overflow: auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: clamp(0.65rem, 0.9vw, 1.05rem);
+  overflow: hidden;
 }
 
-.calculator-panel {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  background: var(--panel-bg);
-  border: 1px solid var(--panel-border);
+.calculator-side {
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto minmax(8rem, 1fr);
+  gap: clamp(0.65rem, 0.9vw, 1.05rem);
+}
+
+.attack-calculator,
+.calculator-panel,
+.roll-log-panel {
+  min-width: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-scrollbar-thumb) var(--color-scrollbar-track);
+}
+
+%calc-control {
+  min-width: 0;
+  min-height: 1.9rem;
+  padding: 0.22rem 0.5rem;
+  border: 1px solid rgba(122, 90, 62, 0.7);
   border-radius: 6px;
-  padding: 1rem 1.25rem;
-  gap: 0.9rem;
-  color: var(--color-text-primary, #f3e6cb);
-  max-width: 960px;
-  margin: 0 auto;
-}
+  background: var(--panel-bg-soft);
+  color: var(--panel-highlight);
+  font-size: var(--font-size-base);
 
-.calculator-subtitle {
-  margin: 0.25rem 0 0;
-  color: var(--panel-muted);
-  font-size: 0.9rem;
-
-  code {
-    background: rgba(0, 0, 0, 0.35);
-    padding: 0.05em 0.4em;
-    border-radius: 3px;
+  &:focus {
+    outline: none;
+    border-color: rgba(245, 230, 202, 0.6);
+    box-shadow: 0 0 0 1px rgba(245, 230, 202, 0.25);
   }
 }
+
+%calc-label {
+  color: var(--panel-muted);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+%mono {
+  font-family: "JetBrains Mono", "Fira Code", ui-monospace, monospace;
+}
+
+// ── attack calculator ─────────────────────────────────────────────────
+
+.attack-form {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.45rem 0.6rem;
+}
+
+.attack-field {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.attack-field > span {
+  @extend %calc-label;
+}
+
+.attack-field.is-wide,
+.attack-field.is-half {
+  grid-column: span 2;
+}
+
+.attack-field.is-inline {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.attack-field input,
+.attack-field select {
+  @extend %calc-control;
+
+  width: 100%;
+}
+
+.attack-field.is-inline select {
+  width: auto;
+}
+
+.attack-field input.is-formula {
+  @extend %mono;
+
+  font-size: 0.86rem;
+}
+
+.attack-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.4rem;
+}
+
+.attack-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.2rem 0.6rem 0.2rem 0.45rem;
+  border: 1px solid rgba(122, 90, 62, 0.6);
+  border-radius: 999px;
+  background: rgba(20, 16, 13, 0.5);
+  color: var(--panel-text);
+  font-size: var(--font-size-sm);
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+.attack-check:has(input:checked) {
+  border-color: rgba(var(--color-accent-gold-rgb), 0.7);
+  background: rgba(var(--color-accent-gold-rgb), 0.1);
+  color: var(--panel-highlight);
+}
+
+.attack-check input {
+  accent-color: var(--color-accent-gold);
+}
+
+.attack-check small {
+  margin-left: 0.2rem;
+  color: var(--panel-muted);
+  font-size: 0.92em;
+}
+
+.attack-check.is-compact {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.attack-check.is-compact:has(input:checked) {
+  background: transparent;
+}
+
+.attack-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 1.1rem;
+}
+
+.attack-row-label {
+  @extend %calc-label;
+}
+
+.attack-smite {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.attack-segments {
+  display: inline-flex;
+  border: 1px solid rgba(122, 90, 62, 0.82);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.attack-segments button {
+  min-width: 2.1rem;
+  min-height: 1.7rem;
+  padding: 0.14rem 0.5rem;
+  border: 0;
+  border-left: 1px solid rgba(122, 90, 62, 0.5);
+  background: rgba(21, 16, 14, 0.75);
+  color: var(--panel-muted);
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+
+.attack-segments button:first-child {
+  border-left: 0;
+}
+
+.attack-segments button:hover,
+.attack-segments button:focus-visible {
+  color: var(--panel-highlight);
+}
+
+.attack-segments button.is-active {
+  background: rgba(var(--color-accent-gold-rgb), 0.28);
+  color: var(--color-accent-gold-light);
+}
+
+.attack-results {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+.attack-result {
+  min-width: 0;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid rgba(122, 90, 62, 0.55);
+  border-radius: 8px;
+  background: rgba(20, 16, 13, 0.55);
+}
+
+.attack-result dt {
+  @extend %calc-label;
+}
+
+.attack-result dd {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.1rem 0.6rem;
+}
+
+.attack-result strong {
+  color: var(--panel-highlight);
+  font-size: 1.35rem;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.attack-result span {
+  min-width: 0;
+  color: var(--panel-muted);
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.attack-result.is-headline {
+  border-color: rgba(var(--color-accent-gold-rgb), 0.6);
+  background: rgba(var(--color-accent-gold-rgb), 0.08);
+}
+
+.attack-result.is-headline strong {
+  color: var(--color-accent-gold-light);
+}
+
+.attack-muted {
+  margin: 0;
+  color: var(--panel-muted);
+  font-size: var(--font-size-sm);
+}
+
+.attack-advice {
+  margin: 0;
+  padding: 0.35rem 0.6rem;
+  border-left: 2px solid rgba(108, 229, 186, 0.6);
+  color: var(--panel-text);
+  font-size: var(--font-size-sm);
+  line-height: 1.4;
+}
+
+.attack-advice strong {
+  color: var(--panel-highlight);
+}
+
+// The switch is set the other way from what the numbers favour.
+.attack-advice.is-warning {
+  border-left-color: var(--color-status-warning);
+}
+
+// The roll buttons stay pinned to the bottom of the panel, so they are
+// in reach however much of the form is scrolled out of view.
+.attack-actions {
+  position: sticky;
+  bottom: calc(-1 * clamp(0.75rem, 0.9vw, 1.1rem));
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin: auto calc(-1 * clamp(0.75rem, 0.9vw, 1.1rem))
+    calc(-1 * clamp(0.75rem, 0.9vw, 1.1rem));
+  padding: 0.55rem clamp(0.75rem, 0.9vw, 1.1rem);
+  border-top: 1px solid rgba(122, 90, 62, 0.55);
+  background: rgb(27, 21, 17);
+}
+
+.attack-actions-gap {
+  flex: 1 1 0;
+}
+
+%calc-button {
+  min-height: 2rem;
+  padding: 0.3rem 0.85rem;
+  border: 1px solid rgba(122, 90, 62, 0.82);
+  border-radius: 6px;
+  background: rgba(21, 16, 14, 0.75);
+  color: var(--panel-text);
+  font-size: var(--font-size-base);
+  cursor: pointer;
+
+  &:hover:not(:disabled),
+  &:focus-visible {
+    border-color: var(--panel-highlight);
+    color: var(--panel-highlight);
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}
+
+%calc-button-primary {
+  border-color: var(--color-accent-gold-dark);
+  background: var(--gradient-accent-gold);
+  color: var(--color-text-on-gold);
+  font-weight: 700;
+
+  &:hover:not(:disabled),
+  &:focus-visible {
+    border-color: var(--color-accent-gold-dark);
+    color: var(--color-text-on-gold);
+    filter: brightness(1.1);
+  }
+}
+
+.attack-button {
+  @extend %calc-button;
+}
+
+.attack-button.is-primary {
+  @extend %calc-button-primary;
+}
+
+.attack-outcome {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.attack-outcome-line {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 2.8rem auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0.6rem;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid rgba(122, 90, 62, 0.55);
+  border-radius: 8px;
+  background: rgba(8, 6, 5, 0.5);
+}
+
+.attack-outcome-line strong {
+  color: var(--panel-highlight);
+  font-size: 1.5rem;
+  line-height: 1.1;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.attack-outcome-line span {
+  color: var(--panel-text);
+  font-size: var(--font-size-base);
+  white-space: nowrap;
+}
+
+.attack-outcome-line code {
+  @extend %mono;
+
+  color: var(--panel-muted);
+  font-size: 0.72rem;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.attack-outcome-line.is-hit,
+.attack-outcome-line.is-crit {
+  border-color: rgba(108, 229, 186, 0.55);
+}
+
+.attack-outcome-line.is-hit span,
+.attack-outcome-line.is-crit span {
+  color: var(--panel-good);
+}
+
+.attack-outcome-line.is-crit strong {
+  color: var(--color-accent-gold);
+}
+
+.attack-outcome-line.is-miss,
+.attack-outcome-line.is-fumble {
+  border-color: rgba(231, 115, 115, 0.5);
+}
+
+.attack-outcome-line.is-miss span,
+.attack-outcome-line.is-fumble span {
+  color: var(--color-status-error-text);
+}
+
+// ── dice roller ───────────────────────────────────────────────────────
 
 .calculator-body {
   display: flex;
   flex-direction: column;
-  gap: 0.9rem;
+  gap: 0.6rem;
 }
 
 .calculator-input-row {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: 0.2rem;
 }
 
 .calculator-label {
-  font-size: 0.75rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--panel-muted);
+  @extend %calc-label;
 }
 
 .calculator-input {
-  font-family: "JetBrains Mono", "Fira Code", ui-monospace, monospace;
-  font-size: 1.05rem;
-  background: var(--panel-bg-soft);
-  border: 1px solid var(--panel-border);
-  border-radius: 4px;
-  color: var(--panel-highlight);
-  padding: 0.6rem 0.75rem;
+  @extend %calc-control;
+  @extend %mono;
 
-  &:focus {
-    outline: 2px solid var(--color-accent-gold, #c9a559);
-    outline-offset: 1px;
-  }
+  padding: 0.45rem 0.6rem;
+  font-size: 1rem;
 }
 
 .calculator-chips {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.3rem;
 }
 
 .calculator-chip-group-label {
-  font-size: 0.7rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--panel-muted);
-  margin-right: 0.35rem;
+  @extend %calc-label;
+
+  min-width: 2.9rem;
 }
 
 .calculator-chip {
-  font-family: inherit;
-  font-size: 0.85rem;
-  background: var(--panel-bg-soft);
-  border: 1px solid var(--panel-border);
-  color: var(--panel-highlight);
-  border-radius: 999px;
-  padding: 0.25rem 0.7rem;
-  cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.35rem;
+  padding: 0.16rem 0.55rem;
+  border: 1px solid rgba(122, 90, 62, 0.7);
+  border-radius: 999px;
+  background: var(--panel-bg-soft);
+  color: var(--panel-highlight);
+  font-size: 0.8rem;
+  cursor: pointer;
 
-  &:hover {
-    border-color: var(--color-accent-gold, #c9a559);
+  &:hover,
+  &:focus-visible {
+    border-color: var(--color-accent-gold);
   }
 }
 
@@ -104,93 +468,107 @@
 }
 
 .calculator-chip-value {
-  font-size: 0.7rem;
-  color: var(--panel-muted);
-  background: rgba(0, 0, 0, 0.35);
+  padding: 0 0.3rem;
   border-radius: 999px;
-  padding: 0 0.35rem;
+  background: rgba(0, 0, 0, 0.35);
+  color: var(--panel-muted);
+  font-size: 0.7rem;
 }
 
 .calculator-output {
   display: flex;
   align-items: center;
-  gap: 0.85rem;
-  background: var(--panel-bg-soft);
-  border: 1px solid var(--panel-border);
-  border-radius: 4px;
-  padding: 0.6rem 0.85rem;
   flex-wrap: wrap;
+  gap: 0.2rem 0.7rem;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid rgba(122, 90, 62, 0.7);
+  border-radius: 6px;
+  background: var(--panel-bg-soft);
 }
 
 .calculator-output-label {
-  font-size: 0.7rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--panel-muted);
+  @extend %calc-label;
 }
 
 .calculator-output-command {
-  font-family: "JetBrains Mono", "Fira Code", ui-monospace, monospace;
-  font-size: 1rem;
+  @extend %mono;
+
+  min-width: 0;
   color: var(--panel-highlight);
+  font-size: 0.92rem;
+  overflow-wrap: anywhere;
 }
 
 .calculator-output-range {
   margin-left: auto;
-  font-size: 0.8rem;
   color: var(--panel-muted);
+  font-size: 0.78rem;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.calculator-hint {
+  margin: 0;
+  color: var(--panel-muted);
+  font-size: var(--font-size-sm);
 }
 
 .calculator-actions {
   display: flex;
-  gap: 0.5rem;
+  gap: 0.4rem;
 }
 
 .calculator-action {
-  font-family: inherit;
-  font-size: 0.9rem;
-  padding: 0.5rem 1rem;
-  background: var(--color-accent-gold, #c9a559);
-  border: none;
-  border-radius: 4px;
-  color: #1d140b;
-  cursor: pointer;
+  @extend %calc-button;
+}
 
-  &:hover:not(:disabled) {
-    filter: brightness(1.08);
-  }
+.calculator-action:not(.is-secondary) {
+  @extend %calc-button-primary;
+}
 
-  &:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-  }
+.calculator-result {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 0.7rem;
+  padding: 0.35rem 0.65rem;
+  border: 1px solid rgba(var(--color-accent-gold-rgb), 0.55);
+  border-radius: 8px;
+  background: rgba(var(--color-accent-gold-rgb), 0.08);
+}
 
-  &.is-secondary {
-    background: transparent;
-    color: var(--panel-highlight);
-    border: 1px solid var(--panel-border);
-  }
+.calculator-result strong {
+  color: var(--color-accent-gold-light);
+  font-size: 1.6rem;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.calculator-result code {
+  @extend %mono;
+
+  min-width: 0;
+  color: var(--panel-muted);
+  font-size: 0.78rem;
+  overflow-wrap: anywhere;
 }
 
 .calculator-history {
-  border-top: 1px solid var(--panel-border);
-  padding-top: 0.85rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid rgba(122, 90, 62, 0.45);
 
   h3 {
-    margin: 0 0 0.5rem;
-    font-size: 0.8rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--panel-muted);
+    @extend %calc-label;
+
+    margin: 0 0 0.35rem;
     font-weight: 500;
   }
 }
 
 .calculator-history-empty {
   margin: 0;
-  font-size: 0.85rem;
   color: var(--panel-muted);
+  font-size: var(--font-size-sm);
 }
 
 .calculator-history-list {
@@ -198,27 +576,60 @@
   margin: 0;
   padding: 0;
   display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
+  flex-wrap: wrap;
+  gap: 0.3rem;
 }
 
 .calculator-history-entry {
-  width: 100%;
-  text-align: left;
+  padding: 0.2rem 0.55rem;
+  border: 1px solid rgba(122, 90, 62, 0.6);
+  border-radius: 6px;
   background: var(--panel-bg-soft);
-  border: 1px solid var(--panel-border);
-  border-radius: 4px;
   color: var(--panel-highlight);
-  padding: 0.4rem 0.7rem;
+  text-align: left;
   cursor: pointer;
-  font-family: inherit;
 
-  &:hover {
-    border-color: var(--color-accent-gold, #c9a559);
+  &:hover,
+  &:focus-visible {
+    border-color: var(--color-accent-gold);
   }
 
   code {
-    font-family: "JetBrains Mono", "Fira Code", ui-monospace, monospace;
-    font-size: 0.9rem;
+    @extend %mono;
+
+    font-size: 0.78rem;
   }
+}
+
+// ── roll log panel ────────────────────────────────────────────────────
+
+.roll-log-panel {
+  overflow: hidden;
+}
+
+.roll-log-clear {
+  padding: 0.18rem 0.6rem;
+  border: 1px solid rgba(122, 90, 62, 0.82);
+  border-radius: 6px;
+  background: rgba(21, 16, 14, 0.75);
+  color: var(--panel-muted);
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+
+  &:hover:not(:disabled),
+  &:focus-visible {
+    color: var(--panel-highlight);
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+}
+
+// Five buttons have to share one row in a narrow panel.
+.attack-actions .attack-button {
+  padding-inline: 0.6rem;
+  font-size: 0.85rem;
+  white-space: nowrap;
 }

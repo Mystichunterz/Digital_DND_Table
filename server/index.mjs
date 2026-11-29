@@ -1,66 +1,48 @@
-import express from "express";
-import path from "node:path";
+// Local API entrypoint: reads the environment, builds the app, listens.
+import { createApp } from "./app.mjs";
 import {
-  registerJournalRoutes,
-  ensureNotesDirectoryExists,
-} from "./journal.mjs";
-import {
-  createAssetManagerStore,
-  registerAssetManagerRoutes,
-} from "./asset-manager.mjs";
-import {
-  createStateStore,
-  registerStateRoutes,
-  registerMoodboardSnapshotRoutes,
-} from "./state.mjs";
+  loadEnvFile,
+  resolveHost,
+  resolvePaths,
+  resolvePort,
+} from "./config.mjs";
 
-// Optional .env in the project root (see .env.example).
+loadEnvFile();
+
+let port;
+
 try {
-  process.loadEnvFile();
-} catch {
-  // No .env — defaults apply.
+  port = resolvePort();
+} catch (error) {
+  console.error(`[api] ${error.message}`);
+  process.exit(1);
 }
 
-// ASSET_MANAGER_PORT is the variable's pre-rename name.
-const PORT = Number(
-  process.env.API_PORT || process.env.ASSET_MANAGER_PORT || 5180,
-);
-const ROOT_DIR = process.cwd();
-const ACTIONS_MANIFEST_PATH = path.join(
-  ROOT_DIR,
-  "src",
-  "data",
-  "actions-manifest.json",
-);
-const ACTIONS_ASSET_ROOT = path.join(ROOT_DIR, "src", "assets", "actions");
+const host = resolveHost();
+const { app, close } = createApp(resolvePaths());
 
-const app = express();
-app.use(express.json({ limit: "250mb" }));
+// Express hands a failed listen (port already in use, ...) to this callback
+// instead of throwing, so it has to check before announcing anything.
+const server = app.listen(port, host, (error) => {
+  if (error) {
+    console.error(
+      `[api] could not listen on ${host}:${port}: ${error.message}`,
+    );
+    close();
+    process.exit(1);
+  }
 
-const assetManager = createAssetManagerStore({
-  manifestPath: ACTIONS_MANIFEST_PATH,
-  assetRoot: ACTIONS_ASSET_ROOT,
-});
-registerAssetManagerRoutes(app, {
-  ...assetManager,
-  assetRoot: ACTIONS_ASSET_ROOT,
+  console.log(`[api] listening on http://${host}:${port}`);
 });
 
-const stateStore = createStateStore({ rootDir: ROOT_DIR });
-registerStateRoutes(app, stateStore);
-registerMoodboardSnapshotRoutes(app, stateStore);
+const shutdown = () => {
+  server.close(() => {
+    close();
+    process.exit(0);
+  });
+  // Keep-alive connections would otherwise hold the server open.
+  server.closeAllConnections();
+};
 
-registerJournalRoutes(app);
-
-app.use((error, request, response, _next) => {
-  const status = Number(error?.status) || Number(error?.statusCode) || 400;
-  const message = error instanceof Error ? error.message : "Unknown API error.";
-  response.status(status).json({ message });
-});
-
-await assetManager.ensureManifestExists();
-await ensureNotesDirectoryExists();
-
-app.listen(PORT, () => {
-  console.log(`[api] listening on http://localhost:${PORT}`);
-});
+process.once("SIGINT", shutdown);
+process.once("SIGTERM", shutdown);

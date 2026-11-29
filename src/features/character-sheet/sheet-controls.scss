@@ -1,0 +1,40 @@
+.sheet-controls {
+  display: flex;
+  justify-content: center;
+  gap: 0.4rem;
+  margin-top: 0.55rem;
+}
+
+.sheet-control {
+  min-height: 1.75rem;
+  padding: 0.18rem 0.75rem;
+  border: 1px solid rgba(122, 90, 62, 0.82);
+  border-radius: 999px;
+  background: rgba(21, 16, 14, 0.6);
+  color: #cdb19b;
+  font-size: 0.82rem;
+  letter-spacing: 0.02em;
+  line-height: 1.1;
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.sheet-control:hover,
+.sheet-control:focus-visible {
+  color: var(--color-text-highlight);
+  border-color: var(--color-accent-gold-muted);
+}
+
+.sheet-control.is-level-up {
+  border-color: rgba(var(--color-accent-gold-rgb), 0.6);
+  color: var(--color-accent-gold-warm);
+}
+
+.sheet-control.is-level-up:hover,
+.sheet-control.is-level-up:focus-visible {
+  color: var(--color-accent-gold-light);
+  box-shadow: 0 0 0.6rem rgba(var(--color-accent-gold-rgb), 0.35);
+}

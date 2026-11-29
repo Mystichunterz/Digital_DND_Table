@@ -4,35 +4,39 @@ import {
   lazy,
   useCallback,
   useMemo,
+  useRef,
   useState,
 } from "react";
-import { pickRollKind, toAvraeCommand } from "@/lib/avrae";
-import { CONDITIONS, sumExtraActions } from "@/data/conditionsCatalog";
-import { useConditions } from "@/state/ConditionsContext";
-import { useCharacterStats } from "@/state/CharacterStatsContext";
-import ResourcePips from "./ResourcePips";
+import { buildActionRoll, pickRollKind } from "@/lib/avrae";
 import {
-  DEFAULT_RESOURCE_MAX,
-  buildInitialResources,
-} from "./actions/resources";
+  CONDITIONS,
+  collectRollEffects,
+  sumExtraActions,
+} from "@/data/conditionsCatalog";
+import { performRoll, useCombatSettings } from "@/state/combat";
+import { useConditions } from "@/state/ConditionsContext";
+import { useSlice } from "@/state/characterStore";
+import { useCharacterStats } from "@/state/CharacterStatsContext";
+import { useHealth } from "@/state/useHealth";
+import { useInventory } from "@/state/inventory";
+import { restCompanions } from "@/state/companions";
+import { ResourceBar, RestControls } from "./ResourcePips";
 import {
   PREPARED_TAB_LABELS_BY_CLASS,
   isActionLockedForPreparation,
-  sanitizePreparedLimitsByClass,
-  sanitizePreparedSpellIds,
 } from "./spellbook/preparedSpells";
 import {
   CATEGORY_TABS,
-  DEFAULT_SECTION_COLUMNS,
   FILTER_TABS,
   SECTION_CONFIG,
   SECTION_SLOT_COUNT,
   TOTAL_SECTION_COLUMNS,
-  createInitialSectionLayouts,
-  normalizeImportedLayouts,
 } from "./actions/sectionLayout";
+import { sectionLayoutsSlice } from "./actions/slices";
 import MetamagicTray from "./actions/MetamagicTray";
 import RollToast from "./actions/RollToast";
+import RollModeToggle from "./actions/RollModeToggle";
+import RollLogButton from "./actions/RollLogButton";
 import OptionTabStrip from "./actions/OptionTabStrip";
 import ActionsLayoutControls from "./actions/ActionsLayoutControls";
 // SpellbookOverlay only mounts when the user opens the spellbook
@@ -49,7 +53,6 @@ import { useSpellbookData } from "./spellbook/useSpellbookData";
 import { useActionDragDrop } from "./actions/useActionDragDrop";
 import { useLayoutTransfer } from "./actions/useLayoutTransfer";
 import { usePreparedSpellsState } from "./spellbook/usePreparedSpellsState";
-import { useActionsPersistence } from "./actions/useActionsPersistence";
 import { useRollToast } from "./actions/useRollToast";
 import { useActionsCatalog } from "./actions/useActionsCatalog";
 import { useEscapeKey } from "./actions/useEscapeKey";
@@ -65,9 +68,7 @@ const ActionsPanel = () => {
     startDividerDrag,
     resetDividers,
   } = useDividerDrag();
-  const [sectionLayouts, setSectionLayouts] = useState(
-    createInitialSectionLayouts,
-  );
+  const [sectionLayouts, setSectionLayouts] = useSlice(sectionLayoutsSlice);
   const {
     draggedAction,
     dropTarget,
@@ -95,23 +96,43 @@ const ActionsPanel = () => {
   } = useLayoutTransfer({ sectionLayouts, setSectionLayouts });
   const {
     preparedSpellIds,
-    setPreparedSpellIds,
     preparedLimitsByClass,
-    setPreparedLimitsByClass,
     togglePreparedSpell,
     updatePreparedLimit,
     resetPreparedLimits,
   } = usePreparedSpellsState();
   const { rollToast, setRollToast } = useRollToast();
-  const [isGwmActive, setIsGwmActive] = useState(false);
   const { activeConditions, applyCondition, tickConditions } = useConditions();
-  const { tokenValues } = useCharacterStats();
+  const { tokenValues, classes } = useCharacterStats();
+  // Metamagic is a sorcerer's toolkit; nobody else gets the rail.
+  const hasMetamagic = classes.some((entry) => entry.id === "sorcerer");
+  const { restoreToFull: restoreHealthToFull } = useHealth();
+  const {
+    inventory,
+    catalog: inventoryCatalog,
+    adjustQuantity: adjustInventoryQuantity,
+  } = useInventory();
+  // A tile for something carried (javelins, potions) counts what is in
+  // the bag; other tiles keep the number written in the manifest.
+  const quantityFor = (item) =>
+    inventoryCatalog[item.id]
+      ? (inventory.quantities[item.id] ?? 0)
+      : item.quantity;
   const extraActions = sumExtraActions(activeConditions);
+  const { settings: combatSettings, updateSettings: updateCombatSettings } =
+    useCombatSettings();
+  const isGwmActive = combatSettings.gwm;
+  const rollEffects = useMemo(
+    () => collectRollEffects(activeConditions),
+    [activeConditions],
+  );
+  // The action whose last attack roll was a natural 20: its next damage
+  // roll is rolled as a critical hit.
+  const pendingCritRef = useRef(null);
   const {
     resources,
     setResources,
     resourceMax,
-    setResourceMax,
     effectiveResourceMax,
     restoreLongRestResources,
     restoreShortRestResources,
@@ -123,64 +144,6 @@ const ActionsPanel = () => {
   } = useActionResources({
     extraActions,
     onTickConditions: tickConditions,
-  });
-
-  const handleHydrate = useCallback((saved) => {
-    if (saved.resourceMax && typeof saved.resourceMax === "object") {
-      setResourceMax({
-        ...DEFAULT_RESOURCE_MAX,
-        ...saved.resourceMax,
-        spellSlots: {
-          ...DEFAULT_RESOURCE_MAX.spellSlots,
-          ...(saved.resourceMax.spellSlots ?? {}),
-        },
-      });
-    }
-    if (saved.resources && typeof saved.resources === "object") {
-      setResources({
-        ...buildInitialResources(DEFAULT_RESOURCE_MAX),
-        ...saved.resources,
-        spellSlots: {
-          ...DEFAULT_RESOURCE_MAX.spellSlots,
-          ...(saved.resources.spellSlots ?? {}),
-        },
-      });
-    }
-    if (saved.sectionLayouts) {
-      setSectionLayouts(normalizeImportedLayouts(saved.sectionLayouts));
-    }
-    const effectivePreparedLimits = sanitizePreparedLimitsByClass(
-      saved.preparedLimitsByClass,
-    );
-    setPreparedLimitsByClass(effectivePreparedLimits);
-    if (saved.preparedSpellIds) {
-      setPreparedSpellIds(
-        sanitizePreparedSpellIds(
-          saved.preparedSpellIds,
-          effectivePreparedLimits,
-        ),
-      );
-    }
-    if (
-      Array.isArray(saved.sectionColumns) &&
-      saved.sectionColumns.length === DEFAULT_SECTION_COLUMNS.length
-    ) {
-      setSectionColumns(saved.sectionColumns);
-    }
-    // setters from hooks are stable; safe to omit from deps.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  useActionsPersistence({
-    state: {
-      resources,
-      resourceMax,
-      sectionLayouts,
-      sectionColumns,
-      preparedSpellIds,
-      preparedLimitsByClass,
-    },
-    onHydrate: handleHydrate,
   });
 
   const closeSpellbook = useCallback(() => setIsSpellbookOpen(false), []);
@@ -233,6 +196,12 @@ const ActionsPanel = () => {
     );
   };
 
+  const handleLongRest = () => {
+    restoreLongRestResources();
+    restoreHealthToFull();
+    restCompanions();
+  };
+
   const resetResourceDefaults = () => {
     resetResourcesOnly();
     resetPreparedLimits();
@@ -244,7 +213,7 @@ const ActionsPanel = () => {
     }
 
     if (item.toggle === "gwm") {
-      setIsGwmActive((current) => !current);
+      updateCombatSettings({ gwm: !isGwmActive });
       return;
     }
 
@@ -253,19 +222,76 @@ const ActionsPanel = () => {
     }
 
     const kind = pickRollKind(item, event);
-    const command = toAvraeCommand(
-      item,
-      kind,
-      { gwm: isGwmActive },
-      tokenValues,
-    );
+    // Shift-click on an action that also has an attack roll is the
+    // follow-up damage roll for an attack already made — and paid for.
+    const isFollowUp = kind === "damage" && Boolean(item.rolls?.attack?.trim());
+    const critical =
+      kind === "damage" &&
+      (Boolean(event?.altKey) || pendingCritRef.current === item.id);
 
-    if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(command).catch(() => {});
+    const built = kind
+      ? buildActionRoll(item, kind, {
+          tokenValues,
+          gwm: isGwmActive,
+          greatWeaponFighting: combatSettings.greatWeaponFighting,
+          mode: combatSettings.rollMode,
+          effects: rollEffects,
+          critical,
+        })
+      : null;
+
+    let entry = null;
+    if (built?.roll && combatSettings.rollLocally) {
+      entry = performRoll({
+        label: item.name,
+        kind,
+        roll: built.roll,
+        command: built.command,
+        notes: built.notes,
+      });
     }
 
-    setRollToast({ command, kind, gwm: isGwmActive, id: Date.now() });
+    if (kind === "attack") {
+      pendingCritRef.current = entry?.outcome === "crit" ? item.id : null;
+    } else if (kind === "damage") {
+      pendingCritRef.current = null;
+    }
+
+    const toast = {
+      id: Date.now(),
+      title: item.name,
+      kind,
+      command: built?.command ?? null,
+      entry,
+      notes: built?.notes ?? [],
+      mode: built?.mode ?? "normal",
+      copied: true,
+    };
+
+    if (
+      built?.command &&
+      typeof navigator !== "undefined" &&
+      navigator.clipboard?.writeText
+    ) {
+      navigator.clipboard.writeText(built.command).catch(() => {
+        setRollToast((current) =>
+          current?.id === toast.id ? { ...current, copied: false } : current,
+        );
+      });
+    }
+
+    setRollToast(toast);
+
+    if (isFollowUp) {
+      return;
+    }
+
     consumeForAction(item);
+
+    // Throwing the javelin or drinking the potion takes it out of the bag.
+    if (inventoryCatalog[item.id] && (inventory.quantities[item.id] ?? 0) > 0) {
+      adjustInventoryQuantity(item.id, -1);
+    }
 
     if (item.applies?.condition) {
       applyCondition(item.applies.condition, item.applies.durationTurns);
@@ -322,6 +348,7 @@ const ActionsPanel = () => {
           isDragging={isDragging}
           isDropTarget={isDropTarget}
           isGwmActive={isGwmActive}
+          quantity={quantityFor(item)}
           preparedSpellIds={preparedSpellIds}
           resources={resources}
           canDropInSection={canDropInSection}
@@ -343,23 +370,47 @@ const ActionsPanel = () => {
 
   return (
     <article className="panel actions-panel">
-      <header className="panel-header">
+      <header className="panel-header actions-panel-header">
         <h2>Actions / Spells</h2>
-      </header>
 
-      <div className="actions-menu">
-        <ResourcePips
-          resources={resources}
+        <ActionsLayoutControls
+          ref={layoutFileInputRef}
+          isSpellbookOpen={isSpellbookOpen}
+          onToggleSpellbook={() =>
+            setIsSpellbookOpen((currentValue) => !currentValue)
+          }
+          onImportFile={importLayoutFromJson}
+          transferMessage={layoutTransferMessage}
+        />
+
+        <RollModeToggle
+          mode={combatSettings.rollMode}
+          onChange={(rollMode) => updateCombatSettings({ rollMode })}
+          forced={rollEffects.advantage ? "advantage" : null}
+        />
+
+        <RollLogButton />
+
+        <RestControls
           max={effectiveResourceMax}
           onNewTurn={restoreNewTurnResources}
           onShortRest={restoreShortRestResources}
-          onLongRest={restoreLongRestResources}
-          onAdjust={adjustResource}
+          onLongRest={handleLongRest}
           onUpdateMax={updateResourceMax}
           onResetDefaults={resetResourceDefaults}
           preparedLimitsByClass={preparedLimitsByClass}
           preparedClassLabels={PREPARED_TAB_LABELS_BY_CLASS}
           onUpdatePreparedLimit={updatePreparedLimit}
+          onExportLayout={exportLayoutAsJson}
+          onImportLayout={triggerLayoutImport}
+        />
+      </header>
+
+      <div className="actions-menu">
+        <ResourceBar
+          resources={resources}
+          max={effectiveResourceMax}
+          onAdjust={adjustResource}
         />
 
         <div className="actions-menu-top">
@@ -371,16 +422,12 @@ const ActionsPanel = () => {
             onSelect={setActiveFilter}
           />
 
-          <ActionsLayoutControls
-            ref={layoutFileInputRef}
-            isSpellbookOpen={isSpellbookOpen}
-            onToggleSpellbook={() =>
-              setIsSpellbookOpen((currentValue) => !currentValue)
-            }
-            onExportLayout={exportLayoutAsJson}
-            onImportLayout={triggerLayoutImport}
-            onImportFile={importLayoutFromJson}
-            transferMessage={layoutTransferMessage}
+          <OptionTabStrip
+            className="actions-category-tabs"
+            ariaLabel="Category focus controls"
+            tabs={CATEGORY_TABS}
+            activeId={maximizedSectionId}
+            onSelect={toggleSectionMaximize}
           />
         </div>
 
@@ -444,23 +491,19 @@ const ActionsPanel = () => {
             )}
           </div>
 
-          <div
-            className="actions-metamagic-divider"
-            role="separator"
-            aria-orientation="vertical"
-            aria-hidden="true"
-          />
+          {hasMetamagic && (
+            <>
+              <div
+                className="actions-metamagic-divider"
+                role="separator"
+                aria-orientation="vertical"
+                aria-hidden="true"
+              />
 
-          <MetamagicTray />
+              <MetamagicTray />
+            </>
+          )}
         </div>
-
-        <OptionTabStrip
-          className="actions-category-tabs"
-          ariaLabel="Category focus controls"
-          tabs={CATEGORY_TABS}
-          activeId={maximizedSectionId}
-          onSelect={toggleSectionMaximize}
-        />
       </div>
 
       {isSpellbookOpen && (

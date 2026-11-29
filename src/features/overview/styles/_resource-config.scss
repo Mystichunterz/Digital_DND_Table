@@ -9,14 +9,14 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: var(--resource-box-size);
-  height: var(--resource-box-size);
+  width: var(--rest-button-size);
+  height: var(--rest-button-size);
   padding: 0;
   border: 1px solid rgba(122, 90, 62, 0.85);
   border-radius: 50%;
   background: rgba(33, 25, 19, 0.85);
   color: var(--panel-highlight);
-  font-size: calc(var(--resource-box-size) * 0.7);
+  font-size: calc(var(--rest-button-size) * 0.62);
   line-height: 1;
   cursor: pointer;
 }
@@ -30,13 +30,9 @@
   );
 }
 
+// Positioned by AnchoredCard (fixed, kept inside the window).
 .resource-config-card {
-  position: absolute;
-  top: calc(100% + 0.45rem);
-  right: 0;
-  z-index: 60;
   width: min(28rem, 80vw);
-  max-height: min(32rem, 70vh);
   overflow-y: auto;
   padding: clamp(0.55rem, 0.8vw, 0.85rem);
   border: 1px solid rgba(122, 90, 62, 0.78);
@@ -193,11 +189,11 @@ button.resource-config-reset:hover {
   filter: grayscale(0.7);
 }
 
+// Names wrap onto a second line rather than being cut short.
 .resource-config-label {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
 }
 
 .resource-config-stepper {
@@ -266,4 +262,9 @@ button.resource-config-reset:hover {
   font-size: clamp(0.66rem, 0.1vw + 0.62rem, 0.74rem);
   color: var(--panel-muted);
   font-style: italic;
+}
+
+.resource-config-reset.is-confirming {
+  border-color: var(--color-status-error);
+  color: var(--color-status-error-text);
 }

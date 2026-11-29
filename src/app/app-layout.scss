@@ -1,11 +1,25 @@
+// The shell fills the viewport and never scrolls as a whole on a normal
+// laptop screen; chrome (outer padding, tab bar) tightens with the
+// viewport height so a 720px-tall window still has room for the panels.
+// Below the minimum the document scrolls instead of crushing them.
 .shell {
   display: flex;
   height: 100dvh;
-  min-height: 700px;
-  width: 100vw;
-  padding: 2.5rem 1.5rem;
+  min-height: 620px;
+  width: 100%;
+  min-width: 1100px;
+  padding: clamp(0.75rem, 3.4vh, 2.5rem) 1.5rem;
   gap: 0.35rem;
   box-sizing: border-box;
+}
+
+.shell-loading {
+  display: grid;
+  place-items: center;
+  height: 100dvh;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-md);
+  letter-spacing: 0.04em;
 }
 
 .left-panel {
@@ -38,7 +52,7 @@
 
 .tab-bar {
   flex: 0 0 auto;
-  min-height: clamp(3rem, 7.5vh, 4.6rem);
+  min-height: clamp(2.6rem, 7vh, 4.6rem);
   display: flex;
   align-items: flex-end;
   gap: clamp(0.35rem, 0.5vw, 0.7rem);
@@ -105,7 +119,7 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: var(--space-lg);
+  padding: clamp(0.6rem, 1.7vh, 1rem);
   border-radius: 0 0 10px 10px;
   border: 2px solid var(--color-border-brown);
   background: radial-gradient(
@@ -138,41 +152,5 @@
 
   .left-panel {
     min-width: 15rem;
-  }
-}
-
-@media (max-width: 1040px) {
-  .shell {
-    padding: 1.3rem 0.8rem;
-  }
-
-  .left-panel {
-    width: 30%;
-    min-width: 13.75rem;
-  }
-
-  .right-panel {
-    width: 70%;
-    padding: 0 0.45rem;
-  }
-}
-
-@media (max-width: 900px) {
-  .shell {
-    flex-direction: column;
-    height: auto;
-    min-height: 100dvh;
-    gap: var(--space-md);
-  }
-
-  .left-panel,
-  .right-panel {
-    width: 100%;
-    min-width: 0;
-    padding: 0;
-  }
-
-  .right-pane {
-    min-height: 52dvh;
   }
 }

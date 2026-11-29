@@ -1,6 +1,8 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useCharacterStats } from "@/state/CharacterStatsContext";
-import { TOKEN_LABELS, formulaRange, substituteTokens } from "@/lib/formulas";
+import { performRoll } from "@/state/combat";
+import { diceStats, parseDice } from "@/lib/dice";
+import { TOKEN_LABELS, substituteTokens } from "@/lib/formulas";
 
 const HISTORY_LIMIT = 8;
 const TOKEN_KEYS = [
@@ -34,10 +36,15 @@ const buildCommand = (expression) => {
   return trimmed.startsWith("!") ? trimmed : `!roll ${trimmed}`;
 };
 
+const formatAverage = (value) => (Math.round(value * 10) / 10).toFixed(1);
+
+// Free-form dice: type an expression, roll it here, or copy it as an
+// Avrae command for Discord.
 const CalculatorPanel = () => {
   const [expression, setExpression] = useState("1d20+{PROF}+{STR}");
   const [history, setHistory] = useState([]);
   const [copyStatus, setCopyStatus] = useState("idle");
+  const [lastRoll, setLastRoll] = useState(null);
   const inputRef = useRef(null);
   const { tokenValues } = useCharacterStats();
 
@@ -48,7 +55,17 @@ const CalculatorPanel = () => {
 
   const command = useMemo(() => buildCommand(resolved), [resolved]);
 
-  const range = useMemo(() => formulaRange(resolved), [resolved]);
+  // Only plain dice can be rolled here; an expression Avrae understands
+  // but this roller doesn't can still be copied.
+  const parsed = useMemo(
+    () => (resolved.trim().startsWith("!") ? null : parseDice(resolved)),
+    [resolved],
+  );
+  const canRoll = Boolean(parsed) && !parsed.error;
+  const stats = useMemo(
+    () => (canRoll ? diceStats(parsed) : null),
+    [canRoll, parsed],
+  );
 
   const insertAtCursor = useCallback((text) => {
     const input = inputRef.current;
@@ -73,6 +90,18 @@ const CalculatorPanel = () => {
     });
   }, []);
 
+  const remember = useCallback((entry) => {
+    setHistory((current) => {
+      if (current[0] === entry) {
+        return current;
+      }
+      return [entry, ...current.filter((item) => item !== entry)].slice(
+        0,
+        HISTORY_LIMIT,
+      );
+    });
+  }, []);
+
   const handleCopy = useCallback(async () => {
     if (!command) {
       return;
@@ -85,34 +114,41 @@ const CalculatorPanel = () => {
       setCopyStatus("error");
     }
 
-    setHistory((current) => {
-      if (current[0] === command) {
-        return current;
-      }
-      return [command, ...current].slice(0, HISTORY_LIMIT);
-    });
+    remember(command);
 
     setTimeout(() => setCopyStatus("idle"), 1400);
-  }, [command]);
+  }, [command, remember]);
+
+  const handleRoll = useCallback(() => {
+    if (!canRoll) {
+      return;
+    }
+    const entry = performRoll({
+      label: expression.trim(),
+      kind: "roll",
+      roll: parsed,
+      command,
+    });
+    setLastRoll(entry);
+    remember(command);
+  }, [canRoll, parsed, expression, command, remember]);
 
   const handleClear = useCallback(() => {
     setExpression("");
+    setLastRoll(null);
     inputRef.current?.focus();
   }, []);
 
   const handleHistoryReplay = useCallback((entry) => {
     const stripped = entry.startsWith("!roll ") ? entry.slice(6) : entry;
     setExpression(stripped);
+    setLastRoll(null);
   }, []);
 
   return (
     <article className="panel calculator-panel">
       <header className="panel-header">
-        <h2>Calculator</h2>
-        <p className="calculator-subtitle">
-          Build an Avrae <code>!roll</code> command. Tokens substitute from your
-          live ability modifiers; copy the result into Discord.
-        </p>
+        <h2>Dice Roller</h2>
       </header>
 
       <div className="calculator-body">
@@ -124,6 +160,12 @@ const CalculatorPanel = () => {
             spellCheck={false}
             value={expression}
             onChange={(event) => setExpression(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                handleRoll();
+              }
+            }}
             placeholder="1d20+{PROF}+{STR}"
             className="calculator-input"
           />
@@ -171,17 +213,37 @@ const CalculatorPanel = () => {
         >
           <span className="calculator-output-label">Command</span>
           <code className="calculator-output-command">{command || "—"}</code>
-          {command && (
-            <span className="calculator-output-range" title="Min–max range">
-              {range.min}–{range.max}
+          {stats && (
+            <span
+              className="calculator-output-range"
+              title="Lowest – highest, and the average"
+            >
+              {stats.min}–{stats.max}
+              {stats.average !== null &&
+                ` · avg ${formatAverage(stats.average)}`}
             </span>
           )}
         </output>
+
+        {command && parsed?.error && (
+          <p className="calculator-hint">
+            Can&rsquo;t roll this here ({parsed.error.replace(/\.$/, "")}) — it
+            can still be copied for Avrae.
+          </p>
+        )}
 
         <div className="calculator-actions">
           <button
             type="button"
             className="calculator-action"
+            onClick={handleRoll}
+            disabled={!canRoll}
+          >
+            Roll
+          </button>
+          <button
+            type="button"
+            className="calculator-action is-secondary"
             onClick={handleCopy}
             disabled={!command}
           >
@@ -201,11 +263,18 @@ const CalculatorPanel = () => {
           </button>
         </div>
 
+        {lastRoll && (
+          <p className="calculator-result" role="status" aria-live="polite">
+            <strong>{lastRoll.total}</strong>
+            <code>{lastRoll.text}</code>
+          </p>
+        )}
+
         <section className="calculator-history" aria-label="Recent commands">
           <h3>Recent</h3>
           {history.length === 0 ? (
             <p className="calculator-history-empty">
-              Copied commands appear here.
+              Rolled and copied commands appear here.
             </p>
           ) : (
             <ol className="calculator-history-list">

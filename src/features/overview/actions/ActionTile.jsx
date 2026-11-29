@@ -52,6 +52,7 @@ export const ActionTile = ({
   isDragging,
   isDropTarget,
   isGwmActive,
+  quantity = item.quantity,
   preparedSpellIds,
   resources,
   canDropInSection,
@@ -63,7 +64,9 @@ export const ActionTile = ({
 }) => {
   const isLocked = isActionLockedForPreparation(item, preparedSpellIds);
   const isToggleActive = item.toggle === "gwm" && isGwmActive;
-  const isUnaffordable = !isLocked && !canAffordAction(item, resources);
+  const isOutOfStock = quantity === 0;
+  const isUnaffordable =
+    !isLocked && (isOutOfStock || !canAffordAction(item, resources));
   const tileClassName = [
     "action-tile",
     `tone-${item.tone}`,
@@ -78,9 +81,11 @@ export const ActionTile = ({
   const toggleSuffix = isToggleActive ? " — ON" : "";
   const tileTitle = isLocked
     ? `${item.name} (${item.kind}) — not prepared`
-    : isUnaffordable
-      ? `${item.name} (${item.kind}) — not enough resources`
-      : `${item.name} (${item.kind})${toggleSuffix}`;
+    : isOutOfStock
+      ? `${item.name} (${item.kind}) — none left`
+      : isUnaffordable
+        ? `${item.name} (${item.kind}) — not enough resources`
+        : `${item.name} (${item.kind})${toggleSuffix}`;
 
   const tileButton = (
     <button
@@ -117,8 +122,8 @@ export const ActionTile = ({
       )}
       {item.keybind && <span className="action-keybind">{item.keybind}</span>}
       {item.kind === "bonus" && <span className="action-plus">+</span>}
-      {typeof item.quantity === "number" && (
-        <span className="action-qty">{item.quantity}</span>
+      {typeof quantity === "number" && (
+        <span className="action-qty">{quantity}</span>
       )}
       {isLocked && <LockOverlay />}
     </button>

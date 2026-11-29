@@ -80,3 +80,9 @@
     right: 0.6rem;
   }
 }
+
+.persistence-indicator.is-offline {
+  color: #ffc48a;
+  border-color: rgba(255, 196, 138, 0.45);
+  pointer-events: auto;
+}

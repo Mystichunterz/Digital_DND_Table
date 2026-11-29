@@ -1,29 +1,27 @@
+import { createContext, useCallback, useContext, useMemo } from "react";
+import { ABILITY_KEYS, clampScore } from "@/lib/rules/core";
+import { deriveCharacter, sanitizeSheet } from "@/lib/rules/sheet";
 import {
-  createContext,
-  useCallback,
-  useContext,
-  useMemo,
-  useState,
-} from "react";
-import { BASE_SCORES, computeDerived } from "@/data/character/stats";
-import { sumAbilityScoreModifiers } from "@/data/conditionsCatalog";
+  getActiveSavingThrowSources,
+  sumAbilityScoreModifiers,
+  sumAcBonus,
+} from "@/data/conditionsCatalog";
 import { useConditions } from "./ConditionsContext";
+import { useSlice } from "./characterStore";
+import {
+  buildItemCatalog,
+  equipmentArmorClass,
+  inventorySlice,
+} from "./inventory";
+import { sheetSlice } from "./slices";
 
 const CharacterStatsContext = createContext(null);
 
-const SCORE_MIN = 1;
-const SCORE_MAX = 30;
-
-const clampScore = (value) => {
-  const next = Math.floor(Number(value));
-  if (!Number.isFinite(next)) {
-    return null;
-  }
-  return Math.max(SCORE_MIN, Math.min(SCORE_MAX, next));
-};
-
+// The live character: the saved sheet plus everything derived from it and
+// from the active conditions. Every number a panel shows — modifiers,
+// saves, skills, spell DC, the calculator tokens — comes from here.
 export const CharacterStatsProvider = ({ children }) => {
-  const [baseScores, setBaseScores] = useState(BASE_SCORES);
+  const [sheet, setSheet] = useSlice(sheetSlice);
   const { activeConditions } = useConditions();
 
   const abilityScoreModifiers = useMemo(
@@ -32,46 +30,121 @@ export const CharacterStatsProvider = ({ children }) => {
   );
 
   const derived = useMemo(
-    () => computeDerived(baseScores, abilityScoreModifiers),
-    [baseScores, abilityScoreModifiers],
+    () => deriveCharacter(sheet, { abilityScoreModifiers }),
+    [sheet, abilityScoreModifiers],
   );
 
-  const setBaseScore = useCallback((ability, score) => {
-    const clamped = clampScore(score);
-    if (clamped === null) {
-      return;
-    }
-    setBaseScores((current) =>
-      current[ability] === clamped
-        ? current
-        : { ...current, [ability]: clamped },
-    );
-  }, []);
+  // Bonuses that conditions add to *every* saving throw (Aura of
+  // Protection), with their sources for the popups.
+  const savingThrowSources = useMemo(
+    () =>
+      getActiveSavingThrowSources(activeConditions, {
+        modifiers: derived.modifiers,
+      }),
+    [activeConditions, derived.modifiers],
+  );
 
-  const adjustBaseScore = useCallback((ability, delta) => {
-    setBaseScores((current) => {
-      const next = clampScore((current[ability] ?? 0) + delta);
-      if (next === null || next === current[ability]) {
-        return current;
+  const savingThrowBonus = useMemo(
+    () => savingThrowSources.reduce((total, source) => total + source.bonus, 0),
+    [savingThrowSources],
+  );
+
+  // Armour class: body armour sets the base when any is worn (otherwise
+  // the sheet's own number stands), then a shield and conditions add to it.
+  const [inventory] = useSlice(inventorySlice);
+  const equipmentAc = useMemo(
+    () =>
+      equipmentArmorClass(
+        inventory,
+        buildItemCatalog(inventory),
+        derived.modifiers.DEX,
+      ),
+    [inventory, derived.modifiers.DEX],
+  );
+  const armorClass =
+    (equipmentAc.base ?? sheet.armorClass) +
+    equipmentAc.bonus +
+    sumAcBonus(activeConditions);
+  const armorClassSources = equipmentAc.sources;
+
+  // Accepts a partial sheet or an updater; the result is always re-sanitised
+  // so no caller can save an invalid sheet.
+  const updateSheet = useCallback(
+    (patch) => {
+      setSheet((current) => {
+        const next =
+          typeof patch === "function"
+            ? patch(current)
+            : { ...current, ...patch };
+        return sanitizeSheet(next, current);
+      });
+    },
+    [setSheet],
+  );
+
+  const setBaseScore = useCallback(
+    (ability, score) => {
+      const clamped = clampScore(score);
+      if (clamped === null || !ABILITY_KEYS.includes(ability)) {
+        return;
       }
-      return { ...current, [ability]: next };
-    });
-  }, []);
+      setSheet((current) =>
+        current.abilityScores[ability] === clamped
+          ? current
+          : {
+              ...current,
+              abilityScores: { ...current.abilityScores, [ability]: clamped },
+            },
+      );
+    },
+    [setSheet],
+  );
+
+  const adjustBaseScore = useCallback(
+    (ability, delta) => {
+      if (!ABILITY_KEYS.includes(ability)) {
+        return;
+      }
+      setSheet((current) => {
+        const next = clampScore((current.abilityScores[ability] ?? 0) + delta);
+        if (next === null || next === current.abilityScores[ability]) {
+          return current;
+        }
+        return {
+          ...current,
+          abilityScores: { ...current.abilityScores, [ability]: next },
+        };
+      });
+    },
+    [setSheet],
+  );
 
   const value = useMemo(
     () => ({
-      baseScores,
+      sheet,
+      updateSheet,
+      baseScores: sheet.abilityScores,
       abilityScoreModifiers,
-      effectiveScores: derived.effectiveScores,
-      modifiers: derived.modifiers,
-      proficiencyBonus: derived.proficiencyBonus,
-      spellAttack: derived.spellAttack,
-      spellDc: derived.spellDc,
-      tokenValues: derived.tokenValues,
+      armorClass,
+      armorClassSources,
+      savingThrowSources,
+      savingThrowBonus,
+      ...derived,
       setBaseScore,
       adjustBaseScore,
     }),
-    [baseScores, abilityScoreModifiers, derived, setBaseScore, adjustBaseScore],
+    [
+      sheet,
+      updateSheet,
+      abilityScoreModifiers,
+      armorClass,
+      armorClassSources,
+      savingThrowSources,
+      savingThrowBonus,
+      derived,
+      setBaseScore,
+      adjustBaseScore,
+    ],
   );
 
   return (

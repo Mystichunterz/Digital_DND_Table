@@ -1,5 +1,6 @@
 .metamagic-tile {
   position: relative;
+  min-width: 0;
   border: 1px solid rgba(117, 91, 66, 0.88);
   border-radius: 6px;
   aspect-ratio: 1 / 1;
@@ -37,7 +38,12 @@
 }
 
 .actions-category-tabs {
+  flex: 0 0 auto;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.3rem;
+  grid-template-columns: repeat(3, auto);
+  gap: 0.2rem;
+}
+
+.actions-category-tabs button {
+  padding-inline: 0.6rem;
 }

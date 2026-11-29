@@ -1,4 +1,12 @@
 import { ACTION_LIBRARY } from "@/data/actionsCatalog";
+import { IS_BUILT_IN_CHARACTER } from "@/state/slices";
+
+// The ability list was written for the built-in character, whose bar
+// starts with all of it laid out. A character created later starts with
+// just the common actions; their class abilities are dragged in from the
+// Spellbook.
+const isPrefilled = (sectionConfig) =>
+  IS_BUILT_IN_CHARACTER || sectionConfig.categoryId === "common";
 
 export const FILTER_TABS = [
   { id: "all", label: "All" },
@@ -17,9 +25,11 @@ export const FILTER_TABS = [
 export const SECTION_CONFIG = [
   { id: "common", categoryId: "common", label: "Common", defaultColumns: 4 },
   {
+    // Named for the character this list was written for; anyone else
+    // just sees their class abilities here.
     id: "paladin",
     categoryId: "paladin",
-    label: "Paladin",
+    label: IS_BUILT_IN_CHARACTER ? "Paladin" : "Class",
     defaultColumns: 5,
   },
   { id: "items", categoryId: "items", label: "Items", defaultColumns: 4 },
@@ -47,13 +57,38 @@ const LEGACY_LAYOUT_SECTION_IDS = ["mobility", "offense", "support"];
 
 export const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 
+// Each group is a grid TOTAL_SECTION_COLUMNS wide, of which only its own
+// columns show until the group is given the whole bar. Slots are numbered
+// row by row across the full width, so filling them in numeric order
+// would hide most of a group's abilities in the overflow.
+//
+// This is the order to fill a group's slots instead: the columns that
+// show, row by row, then the hidden ones.
+export const slotFillOrder = (sectionConfig) => {
+  const visibleColumns = sectionConfig.defaultColumns;
+  const visible = [];
+  const hidden = [];
+
+  for (let row = 0; row < SECTION_SLOT_ROWS; row += 1) {
+    for (let column = 0; column < TOTAL_SECTION_COLUMNS; column += 1) {
+      const index = row * TOTAL_SECTION_COLUMNS + column;
+      (column < visibleColumns ? visible : hidden).push(index);
+    }
+  }
+
+  return [...visible, ...hidden];
+};
+
 const buildInitialSectionLayout = (sectionConfig) => {
-  const actions = ACTION_LIBRARY[sectionConfig.categoryId] ?? [];
+  const actions = isPrefilled(sectionConfig)
+    ? (ACTION_LIBRARY[sectionConfig.categoryId] ?? [])
+    : [];
   const slots = Array(SECTION_SLOT_COUNT).fill(null);
+  const order = slotFillOrder(sectionConfig);
 
   actions.forEach((action, index) => {
-    if (index < SECTION_SLOT_COUNT) {
-      slots[index] = action.id;
+    if (index < order.length) {
+      slots[order[index]] = action.id;
     }
   });
 
@@ -125,14 +160,20 @@ const normalizeImportedSectionLayout = (
     seenActionIds.add(actionId);
   }
 
-  const missingActionIds = actions
-    .map((action) => action.id)
-    .filter((actionId) => !seenActionIds.has(actionId));
+  // Abilities added to the list since the layout was saved get a slot —
+  // but only where the bar is meant to show everything.
+  const missingActionIds = isPrefilled(sectionConfig)
+    ? actions
+        .map((action) => action.id)
+        .filter((actionId) => !seenActionIds.has(actionId))
+    : [];
+
+  const order = slotFillOrder(sectionConfig);
 
   missingActionIds.forEach((actionId) => {
-    const slotIndex = normalizedSlots.indexOf(null);
+    const slotIndex = order.find((index) => normalizedSlots[index] === null);
 
-    if (slotIndex !== -1) {
+    if (slotIndex !== undefined) {
       normalizedSlots[slotIndex] = actionId;
       seenActionIds.add(actionId);
     }

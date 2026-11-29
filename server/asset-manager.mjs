@@ -1,7 +1,9 @@
 import fs from "node:fs/promises";
+import fsSync from "node:fs";
 import path from "node:path";
 import multer from "multer";
-import { isPathInside } from "./utils.mjs";
+import { badRequest, statusForError } from "./errors.mjs";
+import { createSerialQueue, isPathInside, writeFileAtomic } from "./utils.mjs";
 
 const VALID_CATEGORIES = new Set([
   "common",
@@ -37,7 +39,26 @@ const VALID_ICON_MIME_TYPES = new Set([
   "image/jpeg",
 ]);
 
+// The fields the Asset Manager form edits. Manifest entries also carry
+// hand-authored ones (rolls, description, damageRows, ...) that never pass
+// through the API and must survive it.
+const EDITABLE_ABILITY_FIELDS = new Set([
+  "id",
+  "name",
+  "short",
+  "category",
+  "section",
+  "kind",
+  "tier",
+  "tone",
+  "keybind",
+  "icon",
+]);
+
 const withForwardSlashes = (value) => value.split(path.sep).join("/");
+
+const isPlainObject = (value) =>
+  Boolean(value) && typeof value === "object" && !Array.isArray(value);
 
 const sanitizeFileNameStem = (rawName) => {
   const normalized = rawName
@@ -63,7 +84,7 @@ const normalizeIconKey = (iconKey) => iconKey.replace(/\\/g, "/").trim();
 
 const validateAbilityShape = (rawAbility) => {
   if (!rawAbility || typeof rawAbility !== "object") {
-    throw new Error("Ability must be an object.");
+    throw badRequest("Ability must be an object.");
   }
 
   const id = sanitizeAbilityId(String(rawAbility.id ?? ""));
@@ -77,20 +98,20 @@ const validateAbilityShape = (rawAbility) => {
   const keybind = String(rawAbility.keybind ?? "").trim();
   const icon = rawAbility.icon ? normalizeIconKey(String(rawAbility.icon)) : "";
 
-  if (!id) throw new Error("Ability id is required.");
-  if (!name) throw new Error("Ability name is required.");
-  if (!short) throw new Error("Ability short label is required.");
+  if (!id) throw badRequest("Ability id is required.");
+  if (!name) throw badRequest("Ability name is required.");
+  if (!short) throw badRequest("Ability short label is required.");
   if (!VALID_CATEGORIES.has(category))
-    throw new Error(`Invalid category: ${category}`);
+    throw badRequest(`Invalid category: ${category}`);
   if (!VALID_SECTIONS.has(section))
-    throw new Error(`Invalid section: ${section}`);
-  if (!VALID_KINDS.has(kind)) throw new Error(`Invalid kind: ${kind}`);
-  if (!VALID_TIERS.has(tier)) throw new Error(`Invalid tier: ${tier}`);
-  if (!VALID_TONES.has(tone)) throw new Error(`Invalid tone: ${tone}`);
+    throw badRequest(`Invalid section: ${section}`);
+  if (!VALID_KINDS.has(kind)) throw badRequest(`Invalid kind: ${kind}`);
+  if (!VALID_TIERS.has(tier)) throw badRequest(`Invalid tier: ${tier}`);
+  if (!VALID_TONES.has(tone)) throw badRequest(`Invalid tone: ${tone}`);
 
   if (icon) {
     if (icon.startsWith("/") || icon.includes("..")) {
-      throw new Error("Invalid icon path.");
+      throw badRequest("Invalid icon path.");
     }
   }
 
@@ -108,7 +129,53 @@ const validateAbilityShape = (rawAbility) => {
   };
 };
 
-export const createAssetManagerStore = ({ manifestPath, assetRoot }) => {
+const uneditableFieldsOf = (storedAbility) =>
+  Object.fromEntries(
+    Object.entries(storedAbility).filter(
+      ([field]) => !EDITABLE_ABILITY_FIELDS.has(field),
+    ),
+  );
+
+const storedAbilityId = (storedAbility) =>
+  isPlainObject(storedAbility)
+    ? sanitizeAbilityId(String(storedAbility.id ?? ""))
+    : "";
+
+const manifestVersion = (rawVersion) => {
+  const version = Number(rawVersion ?? 1);
+
+  return Number.isFinite(version) ? version : 1;
+};
+
+const serializeManifest = (manifest) =>
+  `${JSON.stringify(manifest, null, 2)}\n`;
+
+// Writes under the first free name: stem.ext, stem-2.ext, stem-3.ext, ...
+// The exclusive flag makes the existence check and the write a single step,
+// so simultaneous uploads cannot overwrite each other.
+const writeUnderFreeName = async (directoryPath, stem, extension, content) => {
+  for (let counter = 1; ; counter += 1) {
+    const fileName =
+      counter === 1 ? `${stem}${extension}` : `${stem}-${counter}${extension}`;
+
+    try {
+      await fs.writeFile(path.join(directoryPath, fileName), content, {
+        flag: "wx",
+      });
+      return fileName;
+    } catch (error) {
+      if (error.code !== "EEXIST") {
+        throw error;
+      }
+    }
+  }
+};
+
+export const createAssetManagerStore = ({
+  manifestPath,
+  assetRoot,
+  logger = console,
+}) => {
   const upload = multer({
     storage: multer.memoryStorage(),
     limits: {
@@ -122,7 +189,7 @@ export const createAssetManagerStore = ({ manifestPath, assetRoot }) => {
         !VALID_ICON_EXTENSIONS.has(extension) ||
         !VALID_ICON_MIME_TYPES.has(file.mimetype)
       ) {
-        callback(new Error(`Unsupported image type for ${file.originalname}`));
+        callback(badRequest(`Unsupported image type for ${file.originalname}`));
         return;
       }
 
@@ -130,10 +197,18 @@ export const createAssetManagerStore = ({ manifestPath, assetRoot }) => {
     },
   });
 
+  // The manifest exactly as it is on disk, unknown fields and all.
+  const readManifestFile = async () => {
+    const parsed = JSON.parse(await fs.readFile(manifestPath, "utf8"));
+
+    return isPlainObject(parsed) ? parsed : {};
+  };
+
+  // The manifest as the Asset Manager sees it: editable fields only, minus
+  // the entries that fail validation.
   const readManifest = async () => {
-    const raw = await fs.readFile(manifestPath, "utf8");
-    const parsed = JSON.parse(raw);
-    const rawAbilities = Array.isArray(parsed?.abilities)
+    const parsed = await readManifestFile();
+    const rawAbilities = Array.isArray(parsed.abilities)
       ? parsed.abilities
       : [];
 
@@ -143,7 +218,7 @@ export const createAssetManagerStore = ({ manifestPath, assetRoot }) => {
         abilities.push(validateAbilityShape(candidate));
       } catch (error) {
         const id = candidate?.id ?? "<unknown>";
-        console.warn(
+        logger.warn(
           `[asset-manager-api] dropping malformed ability "${id}": ${
             error instanceof Error ? error.message : "unknown error"
           }`,
@@ -152,25 +227,48 @@ export const createAssetManagerStore = ({ manifestPath, assetRoot }) => {
     }
 
     return {
-      version: Number(parsed?.version ?? 1),
+      version: manifestVersion(parsed.version),
       abilities,
     };
   };
 
-  const writeManifest = async (manifest) => {
-    const manifestDir = path.dirname(manifestPath);
-    const tempPath = path.join(
-      manifestDir,
-      `actions-manifest.${Date.now()}.${Math.random().toString(16).slice(2)}.tmp`,
-    );
+  const writeManifest = (manifest) =>
+    writeFileAtomic(manifestPath, serializeManifest(manifest));
 
-    await fs.writeFile(
-      tempPath,
-      `${JSON.stringify(manifest, null, 2)}\n`,
-      "utf8",
-    );
-    await fs.rename(tempPath, manifestPath);
-  };
+  // A save is a read-modify-write of one file, so saves run one at a time.
+  const runExclusive = createSerialQueue();
+
+  // Adds the (already validated) ability to the manifest file, or replaces
+  // the editable fields of the entry with the same id. Everything else is
+  // written back as it was: the other entries, including ones the API
+  // considers malformed, and the fields the form does not edit.
+  const saveAbility = (ability) =>
+    runExclusive(async () => {
+      const manifest = await readManifestFile();
+      const abilities = Array.isArray(manifest.abilities)
+        ? [...manifest.abilities]
+        : [];
+      const existingIndex = abilities.findIndex(
+        (candidate) => storedAbilityId(candidate) === ability.id,
+      );
+
+      if (existingIndex === -1) {
+        abilities.push(ability);
+      } else {
+        abilities[existingIndex] = {
+          ...ability,
+          ...uneditableFieldsOf(abilities[existingIndex]),
+        };
+      }
+
+      await writeManifest({
+        ...manifest,
+        version: manifestVersion(manifest.version),
+        abilities,
+      });
+
+      return existingIndex === -1 ? "created" : "updated";
+    });
 
   const getAllIconKeys = async () => {
     const collected = [];
@@ -205,17 +303,16 @@ export const createAssetManagerStore = ({ manifestPath, assetRoot }) => {
     return collected;
   };
 
-  const ensureManifestExists = async () => {
-    await fs.mkdir(path.dirname(manifestPath), { recursive: true });
-    await fs.mkdir(assetRoot, { recursive: true });
+  const ensureManifestExists = () => {
+    fsSync.mkdirSync(path.dirname(manifestPath), { recursive: true });
+    fsSync.mkdirSync(assetRoot, { recursive: true });
 
-    try {
-      await fs.access(manifestPath);
-    } catch {
-      await writeManifest({
-        version: 1,
-        abilities: [],
-      });
+    if (!fsSync.existsSync(manifestPath)) {
+      fsSync.writeFileSync(
+        manifestPath,
+        serializeManifest({ version: 1, abilities: [] }),
+        "utf8",
+      );
     }
   };
 
@@ -226,13 +323,13 @@ export const createAssetManagerStore = ({ manifestPath, assetRoot }) => {
       const iconAbsolutePath = path.resolve(assetRoot, shape.icon);
 
       if (!isPathInside(assetRoot, iconAbsolutePath)) {
-        throw new Error("Icon path escapes assets directory.");
+        throw badRequest("Icon path escapes assets directory.");
       }
 
-      try {
-        await fs.access(iconAbsolutePath);
-      } catch {
-        throw new Error(`Icon file not found: ${shape.icon}`);
+      const iconStats = await fs.stat(iconAbsolutePath).catch(() => null);
+
+      if (!iconStats?.isFile()) {
+        throw badRequest(`Icon file not found: ${shape.icon}`);
       }
     }
 
@@ -240,9 +337,10 @@ export const createAssetManagerStore = ({ manifestPath, assetRoot }) => {
   };
 
   return {
+    assetRoot,
     upload,
     readManifest,
-    writeManifest,
+    saveAbility,
     getAllIconKeys,
     ensureManifestExists,
     validateAbilityPayload,
@@ -252,14 +350,30 @@ export const createAssetManagerStore = ({ manifestPath, assetRoot }) => {
 export const registerAssetManagerRoutes = (
   app,
   {
+    assetRoot,
     upload,
     readManifest,
-    writeManifest,
+    saveAbility,
     getAllIconKeys,
     validateAbilityPayload,
-    assetRoot,
   },
 ) => {
+  const parseIconUpload = upload.array("icons");
+
+  // multer and the multipart parser beneath it only fail because of the
+  // request (limits, the file filter, broken framing), so whatever they
+  // raise without a client-error status of its own becomes a 400.
+  const receiveIcons = (request, response, next) => {
+    parseIconUpload(request, response, (error) => {
+      if (error && statusForError(error) >= 500) {
+        next(badRequest(error.message || "Malformed upload."));
+        return;
+      }
+
+      next(error);
+    });
+  };
+
   app.get("/api/asset-manager/manifest", async (request, response, next) => {
     try {
       const manifest = await readManifest();
@@ -280,10 +394,11 @@ export const registerAssetManagerRoutes = (
 
   app.post(
     "/api/asset-manager/upload-icons",
-    upload.array("icons"),
+    receiveIcons,
     async (request, response, next) => {
       try {
-        const targetGroup = String(request.body.group ?? "").trim();
+        // There is no body at all when the request was not multipart.
+        const targetGroup = String(request.body?.group ?? "").trim();
 
         if (!VALID_ICON_GROUPS.has(targetGroup)) {
           response.status(400).json({
@@ -308,26 +423,18 @@ export const registerAssetManagerRoutes = (
         const uploaded = [];
 
         for (const file of files) {
-          const extension = path.extname(file.originalname).toLowerCase();
+          // Strip the extension as the client spelled it (path.basename
+          // compares case-sensitively), then store it lowercased.
+          const originalExtension = path.extname(file.originalname);
           const baseName = sanitizeFileNameStem(
-            path.basename(file.originalname, extension),
+            path.basename(file.originalname, originalExtension),
           );
-          let fileName = `${baseName}${extension}`;
-          let destinationPath = path.join(destinationDirectory, fileName);
-          let duplicateCounter = 2;
-
-          while (true) {
-            try {
-              await fs.access(destinationPath);
-              fileName = `${baseName}-${duplicateCounter}${extension}`;
-              destinationPath = path.join(destinationDirectory, fileName);
-              duplicateCounter += 1;
-            } catch {
-              break;
-            }
-          }
-
-          await fs.writeFile(destinationPath, file.buffer);
+          const fileName = await writeUnderFreeName(
+            destinationDirectory,
+            baseName,
+            originalExtension.toLowerCase(),
+            file.buffer,
+          );
 
           uploaded.push({
             fileName,
@@ -347,23 +454,7 @@ export const registerAssetManagerRoutes = (
   app.post("/api/asset-manager/abilities", async (request, response, next) => {
     try {
       const validatedAbility = await validateAbilityPayload(request.body);
-      const manifest = await readManifest();
-      const existingIndex = manifest.abilities.findIndex(
-        (ability) => ability.id === validatedAbility.id,
-      );
-      const mode = existingIndex === -1 ? "created" : "updated";
-
-      if (existingIndex === -1) {
-        manifest.abilities.push(validatedAbility);
-      } else {
-        manifest.abilities[existingIndex] = validatedAbility;
-      }
-
-      await writeManifest({
-        ...manifest,
-        version: Number(manifest.version ?? 1),
-        abilities: manifest.abilities,
-      });
+      const mode = await saveAbility(validatedAbility);
 
       response.json({
         mode,

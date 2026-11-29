@@ -19,6 +19,9 @@ dist-ssr
 # Journal markdown notes (per-player runtime content)
 /notes/
 
+# Full backups written by `npm run backup`
+/backups/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
