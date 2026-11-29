@@ -37,6 +37,22 @@ const FEATURES = IS_BUILT_IN_CHARACTER ? featuresData : [];
 const RESISTANCES = IS_BUILT_IN_CHARACTER ? resistanceData : [];
 const CLASS_BADGES = { paladin: Vengeance_Paladin_Icon };
 
+// A condition's art, or its initials for the Player's Handbook ones,
+// which have none.
+const ConditionIcon = ({ condition, className }) =>
+  condition.icon ? (
+    <img src={condition.icon} alt="" className={className} />
+  ) : (
+    <span className={`${className} condition-initials`} aria-hidden="true">
+      {condition.short ?? condition.title.slice(0, 2)}
+    </span>
+  );
+
+const PICKER_GROUPS = [
+  { id: "effect", label: "Spells and effects" },
+  { id: "standard", label: "Conditions" },
+];
+
 const initialsOf = (name) =>
   name
     .split(/\s+/)
@@ -46,7 +62,12 @@ const initialsOf = (name) =>
     .join("") || "?";
 
 const CharacterSidebar = () => {
-  const { activeConditions, applyCondition, removeCondition } = useConditions();
+  const {
+    activeConditions,
+    applyCondition,
+    adjustConditionLevel,
+    removeCondition,
+  } = useConditions();
   const { sheet, classes, modifiers, armorClass, adjustBaseScore } =
     useCharacterStats();
   const attributeRows = useAbilityRows();
@@ -65,9 +86,17 @@ const CharacterSidebar = () => {
         return null;
       }
 
-      const text = resolveConditionText(definition, { modifiers });
+      const text = resolveConditionText(definition, {
+        modifiers,
+        level: entry.level,
+      });
 
-      return { ...definition, text, remainingTurns: entry.remainingTurns };
+      return {
+        ...definition,
+        text,
+        remainingTurns: entry.remainingTurns,
+        level: entry.level ?? null,
+      };
     })
     .filter(Boolean);
 
@@ -76,11 +105,17 @@ const CharacterSidebar = () => {
     [activeConditions],
   );
 
-  const availableConditions = useMemo(
+  const pickerGroups = useMemo(
     () =>
-      Object.values(CONDITIONS).filter(
-        (condition) => !condition.permanent && !activeIds.has(condition.id),
-      ),
+      PICKER_GROUPS.map((group) => ({
+        ...group,
+        conditions: Object.values(CONDITIONS).filter(
+          (condition) =>
+            !condition.permanent &&
+            !activeIds.has(condition.id) &&
+            (condition.group ?? "effect") === group.id,
+        ),
+      })).filter((group) => group.conditions.length > 0),
     [activeIds],
   );
 
@@ -174,6 +209,8 @@ const CharacterSidebar = () => {
               isPrimary={attr.isPrimary}
               isProficient={attr.isProficient}
               savingThrows={attr.savingThrows}
+              saveNotes={attr.saveNotes}
+              checkNotes={attr.checkNotes}
               sources={attr.sources}
             >
               <div className="attribute">
@@ -208,9 +245,12 @@ const CharacterSidebar = () => {
           const isPermanent = !!condition.permanent;
           const isUntilRemoved =
             !isPermanent && !Number.isFinite(condition.remainingTurns);
+          const level = condition.level;
           let durationLabel;
           if (isPermanent) {
             durationLabel = "Always active";
+          } else if (level) {
+            durationLabel = `Level ${level} of ${condition.levels} · until removed`;
           } else if (isUntilRemoved) {
             durationLabel = "Until removed";
           } else {
@@ -238,18 +278,42 @@ const CharacterSidebar = () => {
                 title={isPermanent ? "Always active" : "Right-click to remove"}
               >
                 <div className="condition-image-container">
-                  <img
-                    src={condition.icon}
-                    alt={condition.title}
+                  <ConditionIcon
+                    condition={condition}
                     className="condition-icon"
                   />
                   <p className="condition-duration">
-                    {isPermanent || isUntilRemoved
-                      ? "∞"
-                      : condition.remainingTurns}
+                    {level
+                      ? level
+                      : isPermanent || isUntilRemoved
+                        ? "∞"
+                        : condition.remainingTurns}
                   </p>
                 </div>
-                <p>{condition.title}</p>
+                <p>{level ? `${condition.title} ${level}` : condition.title}</p>
+                {level && (
+                  <span className="condition-level-steps">
+                    <button
+                      type="button"
+                      className="condition-level-step"
+                      onClick={() => adjustConditionLevel(condition.id, -1)}
+                      aria-label={`Lower ${condition.title} to level ${level - 1}`}
+                      title={level > 1 ? "One level less" : "Remove"}
+                    >
+                      −
+                    </button>
+                    <button
+                      type="button"
+                      className="condition-level-step"
+                      onClick={() => adjustConditionLevel(condition.id, 1)}
+                      disabled={level >= condition.levels}
+                      aria-label={`Raise ${condition.title} to level ${level + 1}`}
+                      title="One level more"
+                    >
+                      +
+                    </button>
+                  </span>
+                )}
                 {!isPermanent && (
                   <button
                     type="button"
@@ -266,7 +330,7 @@ const CharacterSidebar = () => {
           );
         })}
 
-        {availableConditions.length > 0 && (
+        {pickerGroups.length > 0 && (
           <div className="condition-picker">
             <button
               type="button"
@@ -275,27 +339,32 @@ const CharacterSidebar = () => {
             >
               {isPickerOpen ? "− Cancel" : "+ Apply condition"}
             </button>
-            {isPickerOpen && (
-              <ul className="condition-picker-list">
-                {availableConditions.map((condition) => (
-                  <li key={condition.id}>
-                    <button
-                      type="button"
-                      className="condition-picker-item"
-                      onClick={() => handleApplyFromPicker(condition.id)}
-                    >
-                      <img
-                        src={condition.icon}
-                        alt=""
-                        className="condition-picker-icon"
-                        aria-hidden="true"
-                      />
-                      <span>{condition.title}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
+            {isPickerOpen &&
+              pickerGroups.map((group) => (
+                <div key={group.id} className="condition-picker-group">
+                  <p className="condition-picker-heading">{group.label}</p>
+                  <ul
+                    className="condition-picker-list"
+                    aria-label={group.label}
+                  >
+                    {group.conditions.map((condition) => (
+                      <li key={condition.id}>
+                        <button
+                          type="button"
+                          className="condition-picker-item"
+                          onClick={() => handleApplyFromPicker(condition.id)}
+                        >
+                          <ConditionIcon
+                            condition={condition}
+                            className="condition-picker-icon"
+                          />
+                          <span>{condition.title}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
           </div>
         )}
       </div>

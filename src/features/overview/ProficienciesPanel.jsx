@@ -9,8 +9,12 @@ import { ABILITY_NAMES, formatBonus } from "@/lib/rules/core";
 import { SKILL_GROUPS } from "@/lib/rules/skills";
 import { useCharacterStats } from "@/state/CharacterStatsContext";
 import { useAbilityRows } from "@/state/useAbilityRows";
+import { useHitDice } from "@/state/useHitDice";
 import { useSlice } from "@/state/characterStore";
 import { healthSlice, identitySlice } from "@/state/slices";
+
+// The corner mark on a saving throw a condition changes.
+const SAVE_FLAGS = { fail: "Fail", disadvantage: "Dis", advantage: "Adv" };
 
 const formatModifier = (value) => (value === 0 ? "0" : formatBonus(value));
 
@@ -38,8 +42,15 @@ const ProficienciesPanel = () => {
     initiative,
     passivePerception,
     carryingCapacity,
-    hitDice,
+    speed,
+    speedSources,
+    checkDisadvantageFrom,
   } = useCharacterStats();
+  const hitDice = useHitDice();
+  const checkNotes =
+    checkDisadvantageFrom.length > 0
+      ? [`Disadvantage on checks (${checkDisadvantageFrom.join(", ")})`]
+      : [];
   const abilityRows = useAbilityRows();
   const [health] = useSlice(healthSlice);
   const [identity] = useSlice(identitySlice);
@@ -78,14 +89,19 @@ const ProficienciesPanel = () => {
 
   const attributeRows = [
     { label: "Initiative", value: formatBonus(initiative) },
-    { label: "Movement Speed", value: `${sheet.speed}ft` },
+    {
+      label: "Movement Speed",
+      value: `${speed}ft`,
+      detail: speedSources.length > 0 ? speedSources.join(", ") : null,
+    },
     ...(sheet.darkvision > 0
       ? [{ label: "Darkvision Range", value: `${sheet.darkvision}ft` }]
       : []),
     { label: "Passive Perception", value: String(passivePerception) },
     {
       label: "Hit Dice",
-      value: hitDice.map((dice) => `${dice.count}d${dice.die}`).join(" + "),
+      value: hitDice.isAnySpent ? hitDice.remainingText : hitDice.totalText,
+      detail: hitDice.isAnySpent ? `of ${hitDice.totalText}` : null,
     },
     { label: "Type", value: sheet.creatureType },
     { label: "Size", value: sheet.size },
@@ -172,6 +188,7 @@ const ProficienciesPanel = () => {
                       modifier={skill.modifier}
                       description={meta.description}
                       effect={meta.effect}
+                      notes={checkNotes}
                     >
                       <div className="proficiency-skill">
                         {meta.icon && <img src={meta.icon} alt="" />}
@@ -186,6 +203,14 @@ const ProficienciesPanel = () => {
                           />
                         )}
                         <span>{skill.modifier}</span>
+                        {checkNotes.length > 0 && (
+                          <em
+                            className="proficiency-flag"
+                            title={checkNotes[0]}
+                          >
+                            Dis
+                          </em>
+                        )}
                       </div>
                     </SkillPopup>
                   );
@@ -214,7 +239,10 @@ const ProficienciesPanel = () => {
             {attributeRows.map((row) => (
               <div className="detailed-row" key={row.label}>
                 <p className="detailed-label">{row.label}</p>
-                <p className="detailed-value">{row.value}</p>
+                <div className="detailed-value-block">
+                  <p className="detailed-value">{row.value}</p>
+                  {row.detail && <p className="detailed-note">{row.detail}</p>}
+                </div>
               </div>
             ))}
           </section>
@@ -242,17 +270,26 @@ const ProficienciesPanel = () => {
                 text={row.description}
                 value={row.value}
                 savingThrows={row.savingThrows}
+                saveNotes={row.saveNotes}
+                checkNotes={row.checkNotes}
                 sources={row.sources}
               >
                 <div
-                  className={
-                    row.isProficient
-                      ? "saving-throw-chip is-proficient"
-                      : "saving-throw-chip"
-                  }
+                  className={[
+                    "saving-throw-chip",
+                    row.isProficient ? "is-proficient" : "",
+                    row.saveMode !== "normal" ? `is-save-${row.saveMode}` : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
                 >
                   <span>{row.ability}</span>
                   <strong>{formatBonus(row.saveBonus)}</strong>
+                  {row.saveMode !== "normal" && (
+                    <em className="saving-throw-flag" title={row.saveNotes[0]}>
+                      {SAVE_FLAGS[row.saveMode]}
+                    </em>
+                  )}
                 </div>
               </AbilityScorePopup>
             ))}
