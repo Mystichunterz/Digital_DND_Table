@@ -162,9 +162,9 @@ const PersonalityPanel = () => {
                 </button>
               </li>
             </ul>
-            <input
+            {/* A textarea, so a longer note wraps instead of being cut off. */}
+            <AutoGrowTextarea
               className="personality-note personality-note-input"
-              type="text"
               value={group.note ?? ""}
               onChange={handleNoteChange(group.key)}
               placeholder="Note (optional)"
