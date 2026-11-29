@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  BUILT_IN_SEED,
   addCustomItem,
   buildItemCatalog,
   coinWeight,
@@ -37,6 +38,7 @@ describe("sanitizeInventory", () => {
 
   it("drops unknown items, bad counts and slots that point at nothing", () => {
     const inventory = sanitizeInventory({
+      seed: BUILT_IN_SEED,
       quantities: {
         javelin: 2.9,
         longsword: 0,
@@ -54,7 +56,34 @@ describe("sanitizeInventory", () => {
   });
 
   it("keeps an emptied bag empty instead of refilling it", () => {
-    expect(sanitizeInventory({ quantities: {} }).quantities).toEqual({});
+    expect(
+      sanitizeInventory({ seed: BUILT_IN_SEED, quantities: {} }).quantities,
+    ).toEqual({});
+  });
+
+  it("gives an inventory saved before new items were added those items, once", () => {
+    // Saved by the first release: no seed, and none of the later items.
+    const upgraded = sanitizeInventory({ quantities: { javelin: 3 } });
+    expect(upgraded.seed).toBe(BUILT_IN_SEED);
+    expect(upgraded.quantities.javelin).toBe(3);
+    expect(upgraded.quantities["ration-pack"]).toBe(7);
+    expect(upgraded.quantities["priests-pack"]).toBe(1);
+    // Items from the first release that were dropped stay dropped.
+    expect(upgraded.quantities.longsword).toBeUndefined();
+
+    // Throwing the rations away afterwards sticks.
+    const without = setItemQuantity(upgraded, "ration-pack", 0);
+    expect(without.seed).toBe(BUILT_IN_SEED);
+    expect(
+      sanitizeInventory(without).quantities["ration-pack"],
+    ).toBeUndefined();
+  });
+
+  it("starts a new inventory with the whole pack", () => {
+    const inventory = fresh();
+    expect(inventory.seed).toBe(BUILT_IN_SEED);
+    expect(inventory.quantities["healers-kit"]).toBe(1);
+    expect(inventory.quantities["frost-knight-insignia"]).toBe(1);
   });
 
   it("never wears one item in two slots", () => {
@@ -162,12 +191,21 @@ describe("custom items", () => {
 });
 
 describe("weight", () => {
+  it("carries the full pack within Sariel's limit", () => {
+    const inventory = fresh();
+    // 171.7 lb before the kit and keepsakes, which add 60.
+    expect(
+      totalWeight(inventory, catalogOf(inventory), [{ value: 860 }]),
+    ).toBeCloseTo(231.7, 5);
+  });
+
   it("weighs fifty coins to the pound", () => {
     expect(coinWeight([{ value: 860 }, { value: 40 }])).toBe(18);
   });
 
   it("sums every stack and the coins", () => {
     const inventory = sanitizeInventory({
+      seed: BUILT_IN_SEED,
       quantities: { javelin: 6, longsword: 1, "potion-healing": 4 },
     });
     // 6 × 2 + 3 + 4 × 0.5, plus 100 coins.
