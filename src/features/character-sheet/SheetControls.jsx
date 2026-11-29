@@ -1,5 +1,5 @@
 import { Suspense, lazy, useState } from "react";
-import { canLevelUp } from "@/lib/rules/levelUp";
+import { canLevelUp } from "@/lib/rules/sheet";
 import { useCharacterStats } from "@/state/CharacterStatsContext";
 import "./sheet-controls.scss";
 
