@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { collectRollEffects } from "@/data/conditionsCatalog";
+import { combineRollModes } from "@/lib/combat";
 import { parseDice } from "@/lib/dice";
 import { formatBonus } from "@/lib/rules/core";
 import { useCharacterStats } from "@/state/CharacterStatsContext";
@@ -43,7 +44,7 @@ const HealthPanel = () => {
   const isDowned = adjustedCurrentHp === 0;
 
   const { activeConditions, removeCondition } = useConditions();
-  const { saves, savingThrowBonus } = useCharacterStats();
+  const { saves, savingThrowBonus, saveEffects, sheet } = useCharacterStats();
   // Set when damage lands while a spell is being concentrated on:
   // { conditionId, title, dc, result } — result is filled in by the roll.
   const [concentrationCheck, setConcentrationCheck] = useState(null);
@@ -55,6 +56,20 @@ const HealthPanel = () => {
   const saveDice = rollEffects.attackBonuses
     .map((bonus) => bonus.expression)
     .filter((expression) => /d/.test(expression));
+  // War Caster gives advantage on concentration saves; conditions
+  // (Exhaustion 3) can give disadvantage. The two cancel.
+  const hasWarCaster = sheet.feats.some((name) => /^war caster$/i.test(name));
+  const concentrationMode = combineRollModes(
+    hasWarCaster || saveEffects.CON.advantage.length > 0
+      ? "advantage"
+      : "normal",
+    saveEffects.CON.disadvantage.length > 0 ? "disadvantage" : "normal",
+  );
+  const concentrationNotes = [
+    ...(hasWarCaster ? ["War Caster"] : []),
+    ...saveEffects.CON.advantage,
+    ...saveEffects.CON.disadvantage,
+  ];
 
   const handleHeal = () => applyHeal(adjustment);
 
@@ -89,7 +104,11 @@ const HealthPanel = () => {
   const rollConcentration = () => {
     if (!concentrationCheck?.dc) return;
     const expression = [
-      "1d20",
+      concentrationMode === "advantage"
+        ? "2d20kh1"
+        : concentrationMode === "disadvantage"
+          ? "2d20kl1"
+          : "1d20",
       constitutionSave >= 0
         ? `+ ${constitutionSave}`
         : `- ${Math.abs(constitutionSave)}`,
@@ -100,6 +119,7 @@ const HealthPanel = () => {
       kind: "save",
       roll: parseDice(expression),
       command: `!roll ${expression}`,
+      notes: concentrationNotes,
     });
     const held = entry.total >= concentrationCheck.dc;
     if (!held) {

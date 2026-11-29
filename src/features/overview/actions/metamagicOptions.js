@@ -34,6 +34,8 @@ export const METAMAGIC_OPTIONS = METAMAGIC.map((option) => ({
   subtitle: "Sorcerer Metamagic",
   description: option.summary,
   cost: metamagicCostText(option),
+  // null for Twinned Spell, whose cost depends on the spell.
+  points: option.points,
   note: option.source ? `From ${option.source}.` : undefined,
 }));
 

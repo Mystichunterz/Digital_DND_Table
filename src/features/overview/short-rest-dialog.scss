@@ -1,0 +1,61 @@
+.short-rest-dialog {
+  .short-rest-hp {
+    margin: 0 0 0.75rem;
+    color: var(--color-text-primary);
+
+    strong {
+      color: var(--color-text-highlight);
+    }
+  }
+
+  .short-rest-healed {
+    color: var(--color-status-success);
+  }
+
+  .short-rest-dice {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+
+  .short-rest-die {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.45rem 0.6rem;
+    border: 1px solid var(--color-border-brown);
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.03);
+  }
+
+  .short-rest-die-count {
+    color: var(--color-text-muted);
+
+    strong {
+      color: var(--color-accent-gold-light);
+      margin-right: 0.35rem;
+    }
+  }
+
+  .short-rest-rolls {
+    margin: 0.75rem 0 0;
+    padding-left: 1.2rem;
+    color: var(--color-text-muted);
+    font-size: 0.9rem;
+
+    strong {
+      color: var(--color-status-success);
+    }
+  }
+
+  .short-rest-note,
+  .short-rest-empty {
+    margin: 0.75rem 0 0;
+    color: var(--color-text-muted);
+    font-size: 0.88rem;
+  }
+}

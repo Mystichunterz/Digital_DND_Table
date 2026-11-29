@@ -24,6 +24,9 @@ const MetamagicHoverPopup = ({
   metamagic,
   children,
   positionPreference = "vertical",
+  // Hides the card while something else is open over the tile (the
+  // Twinned Spell level picker).
+  isSuppressed = false,
 }) => {
   const [isHovered, setIsHovered] = useState(false);
   const [isPinned, setIsPinned] = useState(false);
@@ -41,7 +44,7 @@ const MetamagicHoverPopup = ({
     >
       {children}
 
-      {(isHovered || isPinned) && (
+      {(isHovered || isPinned) && !isSuppressed && (
         <Popup
           triggerRef={triggerRef}
           positionPreference={positionPreference}

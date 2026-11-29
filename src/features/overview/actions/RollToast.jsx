@@ -2,6 +2,7 @@ const KIND_LABELS = {
   attack: "Attack",
   damage: "Damage",
   roll: "Roll",
+  metamagic: "Metamagic",
 };
 
 const OUTCOME_LABELS = {
@@ -18,16 +19,18 @@ const RollToast = ({ toast }) => {
 
   const { title, kind, command, entry, notes = [], mode, copied } = toast;
   const outcome = entry?.outcome ?? null;
+  // A toast without a roll can carry its own line ("Spent 2 sorcery
+  // points") and a warning tone when nothing happened.
+  const className = [
+    "actions-roll-toast",
+    outcome ? `is-${outcome}` : "",
+    toast.tone ? `is-${toast.tone}` : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   return (
-    <div
-      key={toast.id}
-      className={
-        outcome ? `actions-roll-toast is-${outcome}` : "actions-roll-toast"
-      }
-      role="status"
-      aria-live="polite"
-    >
+    <div key={toast.id} className={className} role="status" aria-live="polite">
       <div className="actions-roll-toast-head">
         {kind && (
           <span className="actions-roll-toast-kind">
@@ -69,7 +72,11 @@ const RollToast = ({ toast }) => {
           <code className="actions-roll-toast-command">{command}</code>
         </div>
       ) : (
-        !entry && <div className="actions-roll-toast-plain">Used.</div>
+        !entry && (
+          <div className="actions-roll-toast-plain">
+            {toast.message ?? "Used."}
+          </div>
+        )
       )}
     </div>
   );

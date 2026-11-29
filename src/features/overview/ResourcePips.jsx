@@ -145,7 +145,7 @@ export const RestControls = ({
         type="button"
         className="resource-rest resource-rest-short"
         onClick={onShortRest}
-        title="Short rest — restores the action economy, Channel Oath and Favoured by the Gods"
+        title="Short rest — spend Hit Dice to heal, then restore the action economy, Channel Oath and Favoured by the Gods"
         aria-label="Short rest"
       >
         <img src={ShortRestIcon} alt="" draggable={false} />
@@ -155,7 +155,7 @@ export const RestControls = ({
         type="button"
         className="resource-rest resource-rest-long"
         onClick={onLongRest}
-        title="Long rest — restores every resource and all hit points"
+        title="Long rest — restores every resource, all hit points and half your Hit Dice, and removes a level of exhaustion"
         aria-label="Long rest"
       >
         <img src={LongRestIcon} alt="" draggable={false} />
