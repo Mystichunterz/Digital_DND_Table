@@ -127,6 +127,91 @@
   font-size: var(--font-size-sm);
 }
 
+// A list of things to choose from: fighting styles, Metamagic, feats.
+.level-up-options {
+  display: grid;
+  gap: 0.35rem;
+}
+
+// The feat list is long; it scrolls inside the section.
+.level-up-options.is-scrolling {
+  max-height: 15rem;
+  overflow-y: auto;
+  padding-right: 0.3rem;
+  scrollbar-width: thin;
+}
+
+.level-up-option {
+  @extend %small-button;
+
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: 8px;
+  text-align: left;
+  font-size: var(--font-size-base);
+}
+
+.level-up-option.is-selected {
+  border-color: var(--color-accent-gold);
+  background: rgba(var(--color-accent-gold-rgb), 0.12);
+  color: var(--panel-highlight);
+  box-shadow: inset 0 0 0 1px rgba(var(--color-accent-gold-rgb), 0.35);
+}
+
+.level-up-option:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.level-up-option-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 0.5rem;
+  font-weight: 600;
+}
+
+.level-up-option-name small {
+  color: var(--color-accent-gold);
+  font-size: var(--font-size-xs);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+}
+
+.level-up-option-summary {
+  color: var(--panel-muted);
+  font-size: var(--font-size-sm);
+  line-height: 1.35;
+}
+
+.level-up-feat {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.level-up-ability-choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--panel-muted);
+  font-size: var(--font-size-sm);
+}
+
+.level-up-ability-choice button {
+  @extend %small-button;
+
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+}
+
+.level-up-ability-choice button.is-active {
+  border-color: var(--color-accent-gold);
+  background: rgba(var(--color-accent-gold-rgb), 0.16);
+  color: var(--panel-highlight);
+}
+
 .level-up-field {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -475,6 +560,27 @@
   color: var(--panel-muted);
   font-size: var(--font-size-sm);
   font-weight: 400;
+}
+
+// Toggle chips for the sheet's fighting styles and Metamagic.
+.sheet-editor-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.sheet-editor-chip {
+  @extend %small-button;
+
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  font-size: var(--font-size-sm);
+}
+
+.sheet-editor-chip.is-on {
+  border-color: var(--color-accent-gold);
+  background: rgba(var(--color-accent-gold-rgb), 0.16);
+  color: var(--panel-highlight);
 }
 
 .sheet-editor-note {

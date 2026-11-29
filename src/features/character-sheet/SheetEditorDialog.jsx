@@ -10,6 +10,8 @@ import {
   formatBonus,
 } from "@/lib/rules/core";
 import { CLASS_CATALOG, CLASS_IDS, resolveClass } from "@/lib/rules/classes";
+import { FIGHTING_STYLES } from "@/lib/rules/fightingStyles";
+import { METAMAGIC, metamagicKnownAtLevel } from "@/lib/rules/metamagic";
 import { SKILL_GROUPS } from "@/lib/rules/skills";
 import { useCharacterStats } from "@/state/CharacterStatsContext";
 import DraftField from "./DraftField";
@@ -29,6 +31,11 @@ const SKILL_STATE_LABELS = {
   expertise: "Expertise",
 };
 
+const toggleEntry = (list, entry) =>
+  list.includes(entry)
+    ? list.filter((item) => item !== entry)
+    : [...list, entry];
+
 const inRange = (min, max) => (value) =>
   Number.isFinite(value) && value >= min && value <= max;
 
@@ -45,6 +52,10 @@ const SheetEditorDialog = ({ onClose }) => {
   const [activeTab, setActiveTab] = useState("basics");
 
   const setField = (key) => (value) => updateSheet({ [key]: value });
+
+  const sorcererLevel =
+    sheet.classes.find((entry) => entry.id === "sorcerer")?.level ?? 0;
+  const metamagicAllowance = metamagicKnownAtLevel(sorcererLevel);
 
   const updateClass = (index, patch) =>
     updateSheet((current) => ({
@@ -522,6 +533,70 @@ const SheetEditorDialog = ({ onClose }) => {
               />
             </label>
           </div>
+
+          <h3 className="sheet-editor-heading">
+            Fighting styles
+            <span>Chosen at Fighter 1, Paladin 2 or Ranger 2</span>
+          </h3>
+          <div className="sheet-editor-chips">
+            {FIGHTING_STYLES.map((style) => {
+              const isOn = sheet.fightingStyles.includes(style.id);
+              return (
+                <button
+                  key={style.id}
+                  type="button"
+                  aria-pressed={isOn}
+                  title={style.summary}
+                  className={
+                    isOn ? "sheet-editor-chip is-on" : "sheet-editor-chip"
+                  }
+                  onClick={() =>
+                    setField("fightingStyles")(
+                      toggleEntry(sheet.fightingStyles, style.id),
+                    )
+                  }
+                >
+                  {style.name}
+                </button>
+              );
+            })}
+          </div>
+
+          {(sorcererLevel > 0 || sheet.metamagic.length > 0) && (
+            <>
+              <h3 className="sheet-editor-heading">
+                Metamagic
+                <span>
+                  {sheet.metamagic.length} chosen · a level {sorcererLevel}{" "}
+                  sorcerer knows {metamagicAllowance}
+                </span>
+              </h3>
+              <div className="sheet-editor-chips">
+                {METAMAGIC.map((option) => {
+                  const isOn = sheet.metamagic.includes(option.id);
+                  return (
+                    <button
+                      key={option.id}
+                      type="button"
+                      aria-pressed={isOn}
+                      title={option.summary}
+                      className={
+                        isOn ? "sheet-editor-chip is-on" : "sheet-editor-chip"
+                      }
+                      onClick={() =>
+                        setField("metamagic")(
+                          toggleEntry(sheet.metamagic, option.id),
+                        )
+                      }
+                    >
+                      {option.name}
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          )}
+
           <label className="sheet-editor-field">
             <span>Tags</span>
             <DraftField

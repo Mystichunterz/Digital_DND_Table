@@ -61,11 +61,22 @@ export const CharacterStatsProvider = ({ children }) => {
       ),
     [inventory, derived.modifiers.DEX],
   );
+  // The Defense fighting style needs armour on; without body armour the
+  // sheet's own number is used as written.
+  const hasDefenseBonus =
+    equipmentAc.base !== null && sheet.fightingStyles.includes("defense");
   const armorClass =
     (equipmentAc.base ?? sheet.armorClass) +
     equipmentAc.bonus +
+    (hasDefenseBonus ? 1 : 0) +
     sumAcBonus(activeConditions);
-  const armorClassSources = equipmentAc.sources;
+  const armorClassSources = useMemo(
+    () =>
+      hasDefenseBonus
+        ? [...equipmentAc.sources, "Defense fighting style"]
+        : equipmentAc.sources,
+    [equipmentAc.sources, hasDefenseBonus],
+  );
 
   // Accepts a partial sheet or an updater; the result is always re-sanitised
   // so no caller can save an invalid sheet.
