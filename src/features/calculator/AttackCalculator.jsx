@@ -1,7 +1,11 @@
 import { useMemo, useState } from "react";
 import { ACTIONS } from "@/data/actionsCatalog";
 import { collectRollEffects } from "@/data/conditionsCatalog";
-import { isMeleeWeaponAttackAction, isWeaponAttackAction } from "@/lib/avrae";
+import {
+  isMeleeWeaponAttackAction,
+  isThrownAction,
+  isWeaponAttackAction,
+} from "@/lib/avrae";
 import {
   GWF_MODES,
   attackOdds,
@@ -16,13 +20,32 @@ import { SPELL_SLOT_LEVELS } from "@/lib/rules/core";
 import { useCharacterStats } from "@/state/CharacterStatsContext";
 import { useConditions } from "@/state/ConditionsContext";
 import { performRoll, useCombatSettings } from "@/state/combat";
+import { useInventory, wieldsOneHandedMelee } from "@/state/inventory";
 import { useActionResources } from "@/features/overview/actions/useActionResources";
 import { TIER_LABELS } from "@/features/overview/resource-pips/catalog";
 import RollModeToggle from "@/features/overview/actions/RollModeToggle";
 
 // Buffs that can ride on an attack. `conditionId` ties a rider to a
-// condition so it starts switched on when that condition is active.
+// condition so it starts switched on when that condition is active;
+// `style` offers it only to a character with that fighting style, for
+// the attacks it covers (`appliesTo`).
 const RIDERS = [
+  {
+    id: "archery",
+    label: "Archery",
+    detail: "+2 to hit with a ranged weapon",
+    attack: "2",
+    style: "archery",
+    appliesTo: "ranged",
+  },
+  {
+    id: "dueling",
+    label: "Dueling",
+    detail: "+2 damage, one-handed melee weapon",
+    damage: "2",
+    style: "dueling",
+    appliesTo: "melee",
+  },
   {
     id: "bless",
     label: "Bless",
@@ -151,7 +174,9 @@ const copyText = (text) => {
 };
 
 const AttackCalculator = () => {
-  const { tokenValues, classes } = useCharacterStats();
+  const { tokenValues, classes, sheet } = useCharacterStats();
+  const { inventory, catalog: inventoryCatalog } = useInventory();
+  const oneHandedMelee = wieldsOneHandedMelee(inventory, inventoryCatalog);
   const { activeConditions } = useConditions();
   const { settings, updateSettings } = useCombatSettings();
   const { resources, resourceMax, spendResource } = useActionResources();
@@ -208,14 +233,32 @@ const AttackCalculator = () => {
     }
   };
 
+  // A ranged weapon, not a thrown melee one (Archery's distinction).
+  const isRangedWeapon = isWeapon && !isMelee && !isThrownAction(action);
+
+  // Dueling starts on when the equipment fits it; Archery always does.
+  const ridesByDefault = (rider) => {
+    if (rider.style) {
+      return rider.id === "dueling" ? oneHandedMelee : true;
+    }
+    return rider.conditionId
+      ? activeConditionIds.has(rider.conditionId)
+      : false;
+  };
   const isRiderOn = (rider) =>
-    riderOverrides[rider.id] ??
-    (rider.conditionId ? activeConditionIds.has(rider.conditionId) : false);
+    riderOverrides[rider.id] ?? ridesByDefault(rider);
+
+  const coversThisAttack = (rider) => {
+    if (!rider.style) return true;
+    if (!sheet.fightingStyles.includes(rider.style)) return false;
+    return rider.appliesTo === "ranged" ? isRangedWeapon : isMelee;
+  };
 
   const availableRiders = RIDERS.filter(
     (rider) =>
       (!rider.weaponOnly || isWeapon) &&
-      (!rider.resource || (resourceMax[rider.resource] ?? 0) > 0),
+      (!rider.resource || (resourceMax[rider.resource] ?? 0) > 0) &&
+      coversThisAttack(rider),
   );
   const activeRiders = availableRiders.filter(isRiderOn);
 
@@ -229,6 +272,7 @@ const AttackCalculator = () => {
   const mode = combineRollModes(
     settings.rollMode,
     rollEffects.advantage ? "advantage" : "normal",
+    rollEffects.disadvantage ? "disadvantage" : "normal",
   );
 
   const build = (overrides = {}) =>
@@ -313,7 +357,13 @@ const AttackCalculator = () => {
       kind: "attack",
       roll: built.attack.roll,
       command: built.attack.avrae,
-      notes: notes.filter((note) => note !== "Divine Smite"),
+      notes: [
+        ...new Set([
+          ...notes.filter((note) => note !== "Divine Smite"),
+          ...rollEffects.advantageFrom,
+          ...rollEffects.disadvantageFrom,
+        ]),
+      ],
     });
     const isHit =
       entry.outcome === "crit" ||
@@ -382,7 +432,7 @@ const AttackCalculator = () => {
         <RollModeToggle
           mode={settings.rollMode}
           onChange={(rollMode) => updateSettings({ rollMode })}
-          forced={rollEffects.advantage ? "advantage" : null}
+          effects={rollEffects}
         />
       </header>
 
