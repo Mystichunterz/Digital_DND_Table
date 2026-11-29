@@ -183,8 +183,22 @@ export const CONDITIONS = {
   },
 };
 
+// The game's condition icons, from the BG3 wiki, saved as
+// src/assets/conditions/<id>.webp. Baldur's Gate 3 has no Deafened, so
+// it uses Silenced (the Silence spell deafens in 5e); Paralyzed uses
+// Paralysed and Exhaustion uses Exhausted.
+const iconId = (filePath) => filePath.match(/([^/]+)\.webp$/)[1];
+const STANDARD_ICONS = Object.fromEntries(
+  Object.entries(
+    import.meta.glob("/src/assets/conditions/*.webp", {
+      eager: true,
+      import: "default",
+    }),
+  ).map(([filePath, url]) => [iconId(filePath), url]),
+);
+
 // The conditions of the Player's Handbook (2014), applied from the same
-// picker. They have no art of their own; their tiles show initials.
+// picker. A tile shows initials if its icon is ever missing.
 // Extra effect keys, read through the helpers below:
 //   attackDisadvantage   your attack rolls have disadvantage
 //   checkDisadvantage    your ability checks have disadvantage
@@ -206,7 +220,7 @@ const standard = (id, title, short, text, effects = {}) => ({
   title,
   subtitle: "Condition",
   short,
-  icon: null,
+  icon: STANDARD_ICONS[id] ?? null,
   group: "standard",
   text,
   effects,

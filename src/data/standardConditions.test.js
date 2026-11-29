@@ -42,6 +42,7 @@ describe("standard conditions", () => {
       expect(getCondition(condition.id)).toBe(condition);
       expect(condition.group).toBe("standard");
       expect(condition.short).toMatch(/^[A-Z][a-z]$/);
+      expect(condition.icon, `${condition.id} icon`).toBeTruthy();
     }
   });
 

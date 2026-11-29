@@ -37,8 +37,7 @@ const FEATURES = IS_BUILT_IN_CHARACTER ? featuresData : [];
 const RESISTANCES = IS_BUILT_IN_CHARACTER ? resistanceData : [];
 const CLASS_BADGES = { paladin: Vengeance_Paladin_Icon };
 
-// A condition's art, or its initials for the Player's Handbook ones,
-// which have none.
+// A condition's art, or its initials if it has none.
 const ConditionIcon = ({ condition, className }) =>
   condition.icon ? (
     <img src={condition.icon} alt="" className={className} />
