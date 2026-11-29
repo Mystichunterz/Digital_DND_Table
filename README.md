@@ -1,4 +1,4 @@
-# Digital DND Table v2.1.0
+# Digital DND Table v2.2.0
 
 A personal D&D companion app: BG3-styled character sheet, action HUD,
 spellbook, inventory, journal, and combat tools. React 18 + Vite frontend
@@ -14,11 +14,14 @@ and functionality. Many of the icons are sourced from the BG3 wiki.
       scores, conditions, resistances and features, each with a hover
       popup. Everything on it is derived from one saved character sheet.
 - [x] **Level Up and Edit Sheet** (sidebar buttons) — Level Up picks a
-      class (or a multiclass), rolls or averages hit points, handles
-      Ability Score Improvements and feats, previews new features, and
-      moves hit points, spell slots and class resources to match; the
-      last level can be undone. Edit Sheet edits classes, scores,
-      saves, skills, armour class and the rest.
+      class (or a multiclass), rolls or averages hit points, and asks
+      for what the level grants: an Ability Score Improvement or a feat
+      from the Player's Handbook list, a fighting style, or Metamagic
+      options. A feat's +1, Resilient's saving throw and Tough's hit
+      points are applied for you. It previews new features and moves
+      hit points, spell slots and class resources to match; the last
+      level can be undone. Edit Sheet edits classes, scores, saves,
+      skills, armour class, fighting styles, Metamagic and the rest.
 - [x] **Overview HUD** (`/overview`) — health panel, skills, spellcasting
       numbers, a scene panel, and the draggable Actions panel with
       resource pips (action / bonus / reaction, Channel Oath, Lay on
@@ -27,7 +30,9 @@ and functionality. Many of the icons are sourced from the BG3 wiki.
       Shift-click for damage, Alt+Shift (or a natural 20) for a critical.
       Buff spells apply as conditions and feed into rolls; an
       advantage switch and a roll log sit in the panel header. Taking
-      damage while concentrating prompts the Constitution save.
+      damage while concentrating prompts the Constitution save. The
+      Metamagic rail shows the options chosen on the sheet, with their
+      tabletop costs.
 - [x] **Spellbook** — full spell list with hover popups and prepared
       spells per class.
 - [x] **Inventory** (`/inventory`) — paper-doll equipment slots, a bag
@@ -63,7 +68,8 @@ and functionality. Many of the icons are sourced from the BG3 wiki.
 
 Old `/v2/...` links redirect to the same page without the prefix. The
 pre-v2 "legacy" UI has been removed; the last commit that has it is
-tagged `legacy-ui-final`.
+tagged `legacy-ui-final`. An earlier, unfinished level-up wizard is kept
+at the tag `level-up-wizard-wip`; its spell lists are not used here yet.
 
 ## Installation
 
@@ -151,7 +157,8 @@ src/
   data/             game catalogs: actions + manifest, conditions
     character/      the built-in character: sheet, features, skills,
                     inventory, companions, background, spellbook tabs
-  lib/              rules/ (5e maths: classes, level-up, derived stats),
+  lib/              rules/ (5e maths: classes, level-up, feats, fighting
+                    styles, Metamagic, derived stats),
                     dice (parser, roller, exact odds), combat (attack
                     maths), avrae, formulas, images
   styles/           design tokens, global CSS, shared panel styles
@@ -226,6 +233,9 @@ Errors are JSON `{ message }`; anything unexpected is a 500, bad input a 400.
   are CSS size containers (`container-type`), and their contents use
   container queries and `cq*` units. Run `npm run check:layout` after
   touching layout.
+- A new item in the built-in inventory (`src/data/character/inventory.js`)
+  gets `since: <n>` and `BUILT_IN_SEED` in `src/state/inventory.js` goes
+  up to match, so inventories that are already saved receive it once.
 - An ability's cost comes from its manifest entry: a levelled spell
   spends a slot of its tier unless `cost.slot` is `false`;
   `cost.resource` names a class resource to spend instead; `applies`
