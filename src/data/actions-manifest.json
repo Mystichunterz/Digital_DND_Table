@@ -83,7 +83,17 @@
       "tone": "red",
       "icon": "common/Throw_Unfaded_Icon.webp",
       "class": "common",
-      "spellbookRow": "common-action"
+      "spellbookRow": "common-action",
+      "mechanics": [
+        {
+          "label": "Ranged",
+          "icon": "ranged"
+        },
+        {
+          "label": "Attack Roll",
+          "icon": "attack-roll"
+        }
+      ]
     },
     {
       "id": "main-attack",
@@ -130,7 +140,17 @@
       "tone": "red",
       "icon": "weapons/Ranged_Attack_Unfaded_Icon.webp",
       "class": "common",
-      "spellbookRow": "common-action"
+      "spellbookRow": "common-action",
+      "mechanics": [
+        {
+          "label": "Ranged",
+          "icon": "ranged"
+        },
+        {
+          "label": "Attack Roll",
+          "icon": "attack-roll"
+        }
+      ]
     },
     {
       "id": "hide",

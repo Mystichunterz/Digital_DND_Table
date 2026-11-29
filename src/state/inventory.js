@@ -288,6 +288,27 @@ export const weaponProfile = (
   };
 };
 
+const isTwoHandedWeapon = (item) =>
+  Boolean(item?.weapon?.twoHanded) ||
+  (item?.properties ?? []).some((property) =>
+    /^two-handed$/i.test(property?.title ?? ""),
+  );
+
+// The grip the Dueling fighting style asks for: a melee weapon held in
+// one hand and no weapon in the other. Like the combat readout, a
+// versatile weapon with the off hand free counts as held in two hands.
+export const wieldsOneHandedMelee = (inventory, catalog) => {
+  const main = catalog[inventory.equipped.mainHand];
+  if (!main?.weapon || main.weapon.range || isTwoHandedWeapon(main)) {
+    return false;
+  }
+  const off = catalog[inventory.equipped.offHand];
+  if (off?.weapon) {
+    return false;
+  }
+  return Boolean(off) || !main.weapon.versatileDice;
+};
+
 const ARMOR_DEX_CAP = { light: Infinity, medium: 2, heavy: 0 };
 
 // What the equipment says about armour class:

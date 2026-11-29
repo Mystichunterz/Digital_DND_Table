@@ -59,3 +59,36 @@ export const fightingStyleOptions = (classId, known = []) =>
   FIGHTING_STYLES.filter(
     (style) => style.classes.includes(classId) && !known.includes(style.id),
   );
+
+// What a fighting style adds to one weapon attack. Only Archery and
+// Dueling change the numbers; Defense is in armour class, Great Weapon
+// Fighting is a combat setting, and Protection and Two-Weapon Fighting
+// are played at the table.
+//   attack   — { isWeapon, isRanged, isThrown }
+//   wielding — { oneHandedMelee }: a one-handed melee weapon and no other
+// → { attackBonuses, damageBonuses }, each [{ label, expression }]
+export const fightingStyleBonuses = (
+  styles = [],
+  attack = {},
+  wielding = {},
+) => {
+  const attackBonuses = [];
+  const damageBonuses = [];
+
+  if (!attack.isWeapon) {
+    return { attackBonuses, damageBonuses };
+  }
+  // A thrown melee weapon (a javelin) is not a ranged weapon.
+  if (styles.includes("archery") && attack.isRanged && !attack.isThrown) {
+    attackBonuses.push({ label: "Archery", expression: "2" });
+  }
+  if (
+    styles.includes("dueling") &&
+    !attack.isRanged &&
+    wielding.oneHandedMelee
+  ) {
+    damageBonuses.push({ label: "Dueling", expression: "2" });
+  }
+
+  return { attackBonuses, damageBonuses };
+};

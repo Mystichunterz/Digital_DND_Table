@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useMemo } from "react";
-import { getCondition } from "@/data/conditionsCatalog";
+import { clampConditionLevel, getCondition } from "@/data/conditionsCatalog";
 import { useSlice } from "./characterStore";
 import { conditionsSlice } from "./slices";
 
@@ -17,9 +17,10 @@ export const ConditionsProvider = ({ children }) => {
 
   // Applies a condition (replacing an existing instance of it). Omit the
   // duration, or pass Infinity, for "until removed". Starting a spell that
-  // needs concentration ends whichever one was being concentrated on.
+  // needs concentration ends whichever one was being concentrated on. A
+  // stacking condition (Exhaustion) starts at `level`, 1 by default.
   const applyCondition = useCallback(
-    (conditionId, durationTurns) => {
+    (conditionId, durationTurns, { level } = {}) => {
       const definition = getCondition(conditionId);
 
       if (!definition) {
@@ -37,10 +38,49 @@ export const ConditionsProvider = ({ children }) => {
           return true;
         });
 
+        const stackLevel = clampConditionLevel(conditionId, level ?? 1);
         return [
           ...filtered,
-          { id: conditionId, remainingTurns: toDuration(durationTurns) },
+          {
+            id: conditionId,
+            remainingTurns: toDuration(durationTurns),
+            ...(stackLevel === undefined ? {} : { level: stackLevel }),
+          },
         ];
+      });
+    },
+    [setActiveConditions],
+  );
+
+  // Moves a stacking condition up or down a level; below 1 removes it.
+  const adjustConditionLevel = useCallback(
+    (conditionId, delta) => {
+      if (!getCondition(conditionId)?.levels) {
+        return;
+      }
+
+      setActiveConditions((current) => {
+        const existing = current.find((entry) => entry.id === conditionId);
+        const nextLevel = (existing?.level ?? 0) + delta;
+
+        if (nextLevel < 1) {
+          return existing
+            ? current.filter((entry) => entry.id !== conditionId)
+            : current;
+        }
+
+        const level = clampConditionLevel(conditionId, nextLevel);
+        if (!existing) {
+          return [
+            ...current,
+            { id: conditionId, remainingTurns: UNTIL_REMOVED, level },
+          ];
+        }
+        return existing.level === level
+          ? current
+          : current.map((entry) =>
+              entry.id === conditionId ? { ...entry, level } : entry,
+            );
       });
     },
     [setActiveConditions],
@@ -110,6 +150,7 @@ export const ConditionsProvider = ({ children }) => {
     () => ({
       activeConditions,
       applyCondition,
+      adjustConditionLevel,
       removeCondition,
       tickConditions,
       clearConditions,
@@ -117,6 +158,7 @@ export const ConditionsProvider = ({ children }) => {
     [
       activeConditions,
       applyCondition,
+      adjustConditionLevel,
       removeCondition,
       tickConditions,
       clearConditions,
