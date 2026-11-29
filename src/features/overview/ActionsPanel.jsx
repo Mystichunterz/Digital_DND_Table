@@ -34,6 +34,7 @@ import {
 } from "./actions/sectionLayout";
 import { sectionLayoutsSlice } from "./actions/slices";
 import MetamagicTray from "./actions/MetamagicTray";
+import { knownMetamagicOptions } from "./actions/metamagicOptions";
 import RollToast from "./actions/RollToast";
 import RollModeToggle from "./actions/RollModeToggle";
 import RollLogButton from "./actions/RollLogButton";
@@ -103,9 +104,14 @@ const ActionsPanel = () => {
   } = usePreparedSpellsState();
   const { rollToast, setRollToast } = useRollToast();
   const { activeConditions, applyCondition, tickConditions } = useConditions();
-  const { tokenValues, classes } = useCharacterStats();
-  // Metamagic is a sorcerer's toolkit; nobody else gets the rail.
-  const hasMetamagic = classes.some((entry) => entry.id === "sorcerer");
+  const { tokenValues, sheet } = useCharacterStats();
+  // The rail lists the Metamagic chosen on the sheet; a character with
+  // none (every non-sorcerer, and a sorcerer below 3rd level) has no rail.
+  const knownMetamagic = useMemo(
+    () => knownMetamagicOptions(sheet.metamagic),
+    [sheet.metamagic],
+  );
+  const hasMetamagic = knownMetamagic.length > 0;
   const { restoreToFull: restoreHealthToFull } = useHealth();
   const {
     inventory,
@@ -500,7 +506,7 @@ const ActionsPanel = () => {
                 aria-hidden="true"
               />
 
-              <MetamagicTray />
+              <MetamagicTray options={knownMetamagic} />
             </>
           )}
         </div>

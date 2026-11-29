@@ -79,7 +79,9 @@ export const useSpellbookIconRenderers = ({ onDragStart, onDragEnd }) => {
   const renderMetamagicSpellbookIcons = useCallback((options) => {
     if (!options.length) {
       return (
-        <span className="spellbook-row-empty">No metamagic available.</span>
+        <span className="spellbook-row-empty">
+          No Metamagic chosen yet. A sorcerer picks two at 3rd level.
+        </span>
       );
     }
 
@@ -95,7 +97,13 @@ export const useSpellbookIconRenderers = ({ onDragStart, onDragEnd }) => {
           title={option.name}
           aria-label={option.name}
         >
-          <img src={option.icon} alt="" draggable={false} />
+          {option.icon ? (
+            <img src={option.icon} alt="" draggable={false} />
+          ) : (
+            <span className="metamagic-initials" aria-hidden="true">
+              {option.short}
+            </span>
+          )}
         </button>
       </MetamagicHoverPopup>
     ));
