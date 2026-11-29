@@ -13,6 +13,7 @@ import {
   unequipSlot,
   weaponProfile,
 } from "./inventory";
+import { SARIEL_ITEMS } from "@/data/character/inventory";
 
 const fresh = () => sanitizeInventory(undefined);
 const catalogOf = (inventory) => buildItemCatalog(inventory);
@@ -93,6 +94,15 @@ describe("sanitizeInventory", () => {
       custom: [{ id: "custom-band", name: "Band", slot: "ring" }],
     });
     expect(inventory.equipped).toEqual({ ring1: "custom-band" });
+  });
+});
+
+describe("item art", () => {
+  it("has an icon for every item Sariel starts with", () => {
+    const missing = SARIEL_ITEMS.filter((item) => !item.icon).map(
+      (item) => item.id,
+    );
+    expect(missing).toEqual([]);
   });
 });
 
