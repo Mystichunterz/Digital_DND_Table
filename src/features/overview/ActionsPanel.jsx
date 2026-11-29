@@ -10,17 +10,22 @@ import {
 import { buildActionRoll, pickRollKind } from "@/lib/avrae";
 import {
   CONDITIONS,
+  collectActionBlockers,
   collectRollEffects,
   sumExtraActions,
 } from "@/data/conditionsCatalog";
+import { metamagicCost } from "@/lib/rules/metamagic";
 import { performRoll, useCombatSettings } from "@/state/combat";
 import { useConditions } from "@/state/ConditionsContext";
 import { useSlice } from "@/state/characterStore";
 import { useCharacterStats } from "@/state/CharacterStatsContext";
 import { useHealth } from "@/state/useHealth";
-import { useInventory } from "@/state/inventory";
+import { useInventory, wieldsOneHandedMelee } from "@/state/inventory";
+import { useHitDice } from "@/state/useHitDice";
 import { restCompanions } from "@/state/companions";
 import { ResourceBar, RestControls } from "./ResourcePips";
+import { SINGLE_RESOURCES } from "./resource-pips/catalog";
+import { getActionCost } from "./actions/resources";
 import {
   PREPARED_TAB_LABELS_BY_CLASS,
   isActionLockedForPreparation,
@@ -45,10 +50,15 @@ import ActionsLayoutControls from "./actions/ActionsLayoutControls";
 // metamagic icon imports + SpellbookRow popup tree don't sit on
 // the initial chunk.
 const SpellbookOverlay = lazy(() => import("./spellbook/SpellbookOverlay"));
+// Likewise the short-rest dialog, which only opens from the rest button.
+const ShortRestDialog = lazy(() => import("./ShortRestDialog"));
 import { ActionTile, EmptyActionTile } from "./actions/ActionTile";
 import { useDividerDrag } from "./actions/useDividerDrag";
 import { useSpellbookOverlayPosition } from "./spellbook/useSpellbookOverlayPosition";
-import { useActionResources } from "./actions/useActionResources";
+import {
+  SHORT_REST_RESOURCE_KEYS,
+  useActionResources,
+} from "./actions/useActionResources";
 import { useSpellbookIconRenderers } from "./spellbook/useSpellbookIconRenderers";
 import { useSpellbookData } from "./spellbook/useSpellbookData";
 import { useActionDragDrop } from "./actions/useActionDragDrop";
@@ -81,6 +91,7 @@ const ActionsPanel = () => {
     handleTileDrop,
   } = useActionDragDrop({ setSectionLayouts, activeFilter });
   const [isSpellbookOpen, setIsSpellbookOpen] = useState(false);
+  const [isShortRestOpen, setIsShortRestOpen] = useState(false);
   const [activeSpellbookTab, setActiveSpellbookTab] = useState("paladin");
   const {
     spellbookPopupRef,
@@ -103,7 +114,12 @@ const ActionsPanel = () => {
     resetPreparedLimits,
   } = usePreparedSpellsState();
   const { rollToast, setRollToast } = useRollToast();
-  const { activeConditions, applyCondition, tickConditions } = useConditions();
+  const {
+    activeConditions,
+    applyCondition,
+    adjustConditionLevel,
+    tickConditions,
+  } = useConditions();
   const { tokenValues, sheet } = useCharacterStats();
   // The rail lists the Metamagic chosen on the sheet; a character with
   // none (every non-sorcerer, and a sorcerer below 3rd level) has no rail.
@@ -113,6 +129,7 @@ const ActionsPanel = () => {
   );
   const hasMetamagic = knownMetamagic.length > 0;
   const { restoreToFull: restoreHealthToFull } = useHealth();
+  const { recoverOnLongRest: recoverHitDice } = useHitDice();
   const {
     inventory,
     catalog: inventoryCatalog,
@@ -132,6 +149,21 @@ const ActionsPanel = () => {
     () => collectRollEffects(activeConditions),
     [activeConditions],
   );
+  // Stunned, Paralyzed, Lethargic, …: no actions, bonus actions or
+  // reactions until the condition is removed.
+  const actionBlockers = useMemo(
+    () => collectActionBlockers(activeConditions),
+    [activeConditions],
+  );
+  const blockedBy =
+    actionBlockers.length > 0 ? actionBlockers.join(", ") : null;
+  // The grip Dueling needs, from what is equipped.
+  const wielding = useMemo(
+    () => ({
+      oneHandedMelee: wieldsOneHandedMelee(inventory, inventoryCatalog),
+    }),
+    [inventory, inventoryCatalog],
+  );
   // The action whose last attack roll was a natural 20: its next damage
   // roll is rolled as a critical hit.
   const pendingCritRef = useRef(null);
@@ -147,6 +179,7 @@ const ActionsPanel = () => {
     adjustResource,
     updateResourceMax,
     consumeForAction,
+    spendResource,
   } = useActionResources({
     extraActions,
     onTickConditions: tickConditions,
@@ -202,10 +235,65 @@ const ActionsPanel = () => {
     );
   };
 
+  // A long rest also gives back half the Hit Dice and, with food and
+  // drink, takes off a level of exhaustion.
   const handleLongRest = () => {
     restoreLongRestResources();
     restoreHealthToFull();
+    recoverHitDice();
+    if (activeConditions.some((entry) => entry.id === "exhaustion")) {
+      adjustConditionLevel("exhaustion", -1);
+    }
     restCompanions();
+  };
+
+  // What finishing a short rest gives back, for the dialog.
+  const shortRestRestores = SINGLE_RESOURCES.filter(
+    (resource) =>
+      SHORT_REST_RESOURCE_KEYS.includes(resource.key) &&
+      (resourceMax[resource.key] ?? 0) > 0,
+  ).map((resource) => resource.label);
+
+  const showNotice = (title, message, { kind = null, tone = null } = {}) =>
+    setRollToast({
+      id: Date.now(),
+      title,
+      kind,
+      command: null,
+      entry: null,
+      notes: [],
+      mode: "normal",
+      message,
+      tone,
+    });
+
+  // Spends a Metamagic option's sorcery points (Twinned Spell: the spell's
+  // level). Nothing is spent when there aren't enough.
+  const highestSlotLevel = Math.max(
+    1,
+    ...Object.entries(resourceMax.spellSlots ?? {})
+      .filter(([, count]) => count > 0)
+      .map(([level]) => Number(level)),
+  );
+  const handleMetamagic = (option, spellLevel = 0) => {
+    const cost = metamagicCost(option, spellLevel);
+    const available = resources.sorceryPoints ?? 0;
+    const points = (count) => `${count} sorcery point${count === 1 ? "" : "s"}`;
+
+    if (cost > available) {
+      showNotice(option.name, `Needs ${points(cost)} — ${available} left.`, {
+        kind: "metamagic",
+        tone: "warning",
+      });
+      return;
+    }
+
+    spendResource("sorceryPoints", cost);
+    showNotice(
+      option.name,
+      `Spent ${points(cost)} · ${available - cost} left.`,
+      { kind: "metamagic" },
+    );
   };
 
   const resetResourceDefaults = () => {
@@ -227,6 +315,15 @@ const ActionsPanel = () => {
       return;
     }
 
+    if (blockedBy && getActionCost(item).economy) {
+      showNotice(
+        item.name,
+        `Can't act while ${blockedBy}. Remove the condition to act.`,
+        { tone: "warning" },
+      );
+      return;
+    }
+
     const kind = pickRollKind(item, event);
     // Shift-click on an action that also has an attack roll is the
     // follow-up damage roll for an attack already made — and paid for.
@@ -243,6 +340,8 @@ const ActionsPanel = () => {
           mode: combatSettings.rollMode,
           effects: rollEffects,
           critical,
+          fightingStyles: sheet.fightingStyles,
+          wielding,
         })
       : null;
 
@@ -357,6 +456,7 @@ const ActionsPanel = () => {
           quantity={quantityFor(item)}
           preparedSpellIds={preparedSpellIds}
           resources={resources}
+          blockedBy={blockedBy}
           canDropInSection={canDropInSection}
           onActionClick={handleActionClick}
           onDragStart={handleTileDragStart}
@@ -392,7 +492,7 @@ const ActionsPanel = () => {
         <RollModeToggle
           mode={combatSettings.rollMode}
           onChange={(rollMode) => updateCombatSettings({ rollMode })}
-          forced={rollEffects.advantage ? "advantage" : null}
+          effects={rollEffects}
         />
 
         <RollLogButton />
@@ -400,7 +500,7 @@ const ActionsPanel = () => {
         <RestControls
           max={effectiveResourceMax}
           onNewTurn={restoreNewTurnResources}
-          onShortRest={restoreShortRestResources}
+          onShortRest={() => setIsShortRestOpen(true)}
           onLongRest={handleLongRest}
           onUpdateMax={updateResourceMax}
           onResetDefaults={resetResourceDefaults}
@@ -506,7 +606,12 @@ const ActionsPanel = () => {
                 aria-hidden="true"
               />
 
-              <MetamagicTray options={knownMetamagic} />
+              <MetamagicTray
+                options={knownMetamagic}
+                sorceryPoints={resources.sorceryPoints ?? 0}
+                maxSpellLevel={highestSlotLevel}
+                onUse={handleMetamagic}
+              />
             </>
           )}
         </div>
@@ -534,6 +639,16 @@ const ActionsPanel = () => {
             togglePreparedSpell={togglePreparedSpell}
             renderSpellbookIcons={renderSpellbookIcons}
             renderMetamagicSpellbookIcons={renderMetamagicSpellbookIcons}
+          />
+        </Suspense>
+      )}
+
+      {isShortRestOpen && (
+        <Suspense fallback={null}>
+          <ShortRestDialog
+            restores={shortRestRestores}
+            onFinish={restoreShortRestResources}
+            onClose={() => setIsShortRestOpen(false)}
           />
         </Suspense>
       )}

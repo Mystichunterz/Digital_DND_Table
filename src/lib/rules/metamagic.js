@@ -83,6 +83,11 @@ export const METAMAGIC_IDS = METAMAGIC.map((option) => option.id);
 export const getMetamagic = (id) =>
   METAMAGIC.find((option) => option.id === id) ?? null;
 
+// Sorcery points to spend. Twinned Spell costs the spell's level, and 1
+// for a cantrip.
+export const metamagicCost = (option, spellLevel = 0) =>
+  option?.points ?? Math.max(1, Math.floor(Number(spellLevel) || 0));
+
 export const metamagicCostText = (option) =>
   option.points === null
     ? "Costs 1 sorcery point per level of the spell (1 for a cantrip)."

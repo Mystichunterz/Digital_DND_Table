@@ -52,3 +52,10 @@
     color: var(--color-accent-gold-warm);
   }
 }
+
+// Disadvantage on checks from a condition (Poisoned, Frightened, …).
+.skill-popup-content .popup-condition-note {
+  margin: 0.2rem 0 0;
+  color: var(--color-status-error);
+  font-size: 0.85rem;
+}

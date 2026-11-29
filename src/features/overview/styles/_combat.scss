@@ -34,6 +34,11 @@
   border-color: var(--color-status-error);
 }
 
+// Nothing happened (not enough sorcery points, can't act while Stunned).
+.actions-roll-toast.is-warning {
+  border-color: var(--color-status-warning);
+}
+
 .actions-roll-toast-head {
   display: flex;
   align-items: center;
@@ -210,6 +215,16 @@
 // A condition is granting this mode whatever the switch says.
 .roll-mode-toggle button.is-forced {
   box-shadow: inset 0 -2px 0 var(--color-status-success);
+}
+
+// A condition imposing disadvantage (Poisoned, Prone, …) underlines in red.
+.roll-mode-toggle button.is-disadvantage.is-forced {
+  box-shadow: inset 0 -2px 0 var(--color-status-error);
+}
+
+// Advantage and disadvantage from conditions cancel out.
+.roll-mode-toggle button.is-normal.is-forced {
+  box-shadow: inset 0 -2px 0 var(--color-status-warning);
 }
 
 // ── roll log ──────────────────────────────────────────────────────────

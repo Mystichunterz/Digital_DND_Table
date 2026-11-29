@@ -13,7 +13,12 @@ import {
   languagesData as defaultLanguagesData,
   personaData as defaultPersonaData,
 } from "@/data/character/background";
-import { CONDITIONS, PERMANENT_CONDITION_IDS } from "@/data/conditionsCatalog";
+import {
+  CONDITIONS,
+  PERMANENT_CONDITION_IDS,
+  clampConditionLevel,
+} from "@/data/conditionsCatalog";
+import { sanitizeHitDiceState } from "@/lib/rules/rest";
 import { defineSlice } from "./characterStore";
 
 // The slices of the saved character document that more than one part of
@@ -127,8 +132,9 @@ export const resourcesSlice = defineSlice({
 
 // ── conditions ────────────────────────────────────────────────────────
 
-// Saved as [{ id, remainingTurns }], where a missing/null duration means
-// "until removed" (Infinity in memory — JSON has no way to write it).
+// Saved as [{ id, remainingTurns, level? }], where a missing/null duration
+// means "until removed" (Infinity in memory — JSON has no way to write it)
+// and `level` is kept only for a stacking condition (Exhaustion).
 const DEFAULT_CONDITION_IDS = IS_BUILT_IN_CHARACTER
   ? PERMANENT_CONDITION_IDS
   : [];
@@ -144,12 +150,14 @@ export const sanitizeConditions = (raw) => {
     seen.add(entry.id);
 
     const turns = Number(entry.remainingTurns);
+    const level = clampConditionLevel(entry.id, entry.level);
     result.push({
       id: entry.id,
       remainingTurns:
         Number.isFinite(turns) && turns > 0
           ? Math.floor(turns)
           : Number.POSITIVE_INFINITY,
+      ...(level === undefined ? {} : { level }),
     });
   }
 
@@ -166,6 +174,15 @@ export const sanitizeConditions = (raw) => {
 export const conditionsSlice = defineSlice({
   key: "conditions",
   sanitize: sanitizeConditions,
+});
+
+// ── hit dice ──────────────────────────────────────────────────────────
+
+// How many of each Hit Die size have been spent: { spent: { 10: 2 } }.
+// The pool itself comes from the sheet's classes.
+export const hitDiceSlice = defineSlice({
+  key: "hitDice",
+  sanitize: sanitizeHitDiceState,
 });
 
 // ── identity (persona, languages, coins, attunements) ─────────────────

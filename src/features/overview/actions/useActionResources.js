@@ -8,6 +8,16 @@ import {
   payForAction,
 } from "./resources";
 
+// What a short rest gives back (Hit Dice are spent in the short-rest
+// dialog, not here).
+export const SHORT_REST_RESOURCE_KEYS = [
+  "action",
+  "bonus",
+  "reaction",
+  "channelOath",
+  "favouredByGods",
+];
+
 // The character's resource ledger: per-resource current values and caps,
 // plus the rest / new-turn / adjust / max-edit handlers. Both live in the
 // shared character store, so the action bar, the combat tools and the
@@ -37,11 +47,9 @@ export const useActionResources = ({ extraActions, onTickConditions } = {}) => {
   const restoreShortRestResources = useCallback(() => {
     setResources((current) => ({
       ...current,
-      action: resourceMax.action,
-      bonus: resourceMax.bonus,
-      reaction: resourceMax.reaction,
-      channelOath: resourceMax.channelOath,
-      favouredByGods: resourceMax.favouredByGods,
+      ...Object.fromEntries(
+        SHORT_REST_RESOURCE_KEYS.map((key) => [key, resourceMax[key]]),
+      ),
     }));
   }, [resourceMax, setResources]);
 

@@ -26,6 +26,7 @@ const SkillPopup = ({
   modifier,
   description,
   effect,
+  notes = [],
   children,
   as: WrapperTag = "div",
   className = "",
@@ -63,6 +64,11 @@ const SkillPopup = ({
                 {renderStyledText(`${modifier} to ${name} **Checks**`)}
               </p>
             </div>
+            {notes.map((note) => (
+              <p key={note} className="popup-condition-note">
+                {note}
+              </p>
+            ))}
 
             {description && (
               <p className="popup-description">

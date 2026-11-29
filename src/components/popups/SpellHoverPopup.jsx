@@ -38,11 +38,17 @@ const SpellHoverPopup = ({
   const isSpell = spell?.class !== "common";
   const tierLabel = TIER_LABELS[spell?.tier] ?? "Spell";
   const kindLabel = KIND_LABELS[spell?.kind] ?? "Action";
+  // Common actions carry a tier in the manifest too (for the spellbook's
+  // grouping), but they aren't spells: name them by what they are.
   const tierSubtitle =
     spell?.subtitle ??
-    (spell?.tier === "C"
-      ? "Cantrip Spell"
-      : `${tierLabel} ${spell?.school ?? "Spell"}`);
+    (!isSpell
+      ? spell?.spellbookRow === "passive"
+        ? "Passive Feature"
+        : kindLabel
+      : spell?.tier === "C"
+        ? "Cantrip Spell"
+        : `${tierLabel} ${spell?.school ?? "Spell"}`);
 
   const summaryText =
     spell?.description ??

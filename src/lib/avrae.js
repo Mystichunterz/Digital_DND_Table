@@ -1,4 +1,5 @@
 import { buildAttack, combineRollModes } from "./combat";
+import { fightingStyleBonuses } from "./rules/fightingStyles";
 import { doubleDice, formatDice, parseDice } from "./dice";
 import { substituteTokens } from "./formulas";
 
@@ -35,9 +36,15 @@ export const isWeaponAttackAction = (action) => {
   );
 };
 
-const isRangedAction = (action) =>
+export const isRangedAction = (action) =>
   Array.isArray(action?.mechanics) &&
   action.mechanics.some((mechanic) => mechanic.icon === "ranged");
+
+// A thrown weapon makes a ranged attack but isn't a ranged weapon.
+export const isThrownAction = (action) =>
+  action?.id === "throw" || /\bthrown\b/i.test(action?.subtitle ?? "");
+
+const unique = (labels) => [...new Set(labels)];
 
 // Great Weapon Master and Great Weapon Fighting only apply in melee.
 export const isMeleeWeaponAttackAction = (action) =>
@@ -52,6 +59,8 @@ export const isMeleeWeaponAttackAction = (action) =>
 //   mode                 — the player's advantage/disadvantage choice
 //   effects              — collectRollEffects(activeConditions)
 //   critical             — roll damage as a critical hit
+//   fightingStyles       — the sheet's fighting style ids
+//   wielding             — { oneHandedMelee } for Dueling
 // }
 //
 // → null when the action has no such roll, otherwise
@@ -72,6 +81,8 @@ export const buildActionRoll = (action, kind, options = {}) => {
     mode = "normal",
     effects,
     critical = false,
+    fightingStyles = [],
+    wielding = {},
   } = options;
   const trimmed = formula.trim();
 
@@ -97,13 +108,32 @@ export const buildActionRoll = (action, kind, options = {}) => {
   const rollMode = combineRollModes(
     mode,
     effects?.advantage ? "advantage" : "normal",
+    effects?.disadvantage ? "disadvantage" : "normal",
+  );
+  // Which conditions set the mode, for the toast.
+  const modeNotes = [
+    ...(effects?.advantageFrom ?? []),
+    ...(effects?.disadvantageFrom ?? []),
+  ];
+  const styleBonuses = fightingStyleBonuses(
+    fightingStyles,
+    {
+      isWeapon,
+      isRanged: isRangedAction(action),
+      isThrown: isThrownAction(action),
+    },
+    wielding,
   );
 
   const attackBonuses = [
     ...(effects?.attackBonuses ?? []),
     ...(isWeapon ? (effects?.weaponAttackBonuses ?? []) : []),
+    ...styleBonuses.attackBonuses,
   ];
-  const damageBonuses = isWeapon ? (effects?.weaponDamageBonuses ?? []) : [];
+  const damageBonuses = [
+    ...(isWeapon ? (effects?.weaponDamageBonuses ?? []) : []),
+    ...styleBonuses.damageBonuses,
+  ];
 
   const built = buildAttack({
     attackFormula: kind === "attack" ? trimmed : "",
@@ -123,10 +153,11 @@ export const buildActionRoll = (action, kind, options = {}) => {
       kind,
       mode: rollMode,
       isRider: false,
-      notes: [
+      notes: unique([
         ...(useGwm ? ["GWM"] : []),
         ...attackBonuses.map((bonus) => bonus.label),
-      ],
+        ...modeNotes,
+      ]),
     };
   }
 
@@ -138,11 +169,11 @@ export const buildActionRoll = (action, kind, options = {}) => {
       mode: "normal",
       isRider: false,
       critical,
-      notes: [
+      notes: unique([
         ...(critical ? ["Critical"] : []),
         ...(useGwm ? ["GWM"] : []),
         ...damageBonuses.map((bonus) => bonus.label),
-      ],
+      ]),
     };
   }
 

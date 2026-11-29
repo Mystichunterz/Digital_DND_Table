@@ -2,6 +2,9 @@ import { createContext, useCallback, useContext, useMemo } from "react";
 import { ABILITY_KEYS, clampScore } from "@/lib/rules/core";
 import { deriveCharacter, sanitizeSheet } from "@/lib/rules/sheet";
 import {
+  applySpeedEffects,
+  collectCheckDisadvantage,
+  collectSaveEffects,
   getActiveSavingThrowSources,
   sumAbilityScoreModifiers,
   sumAcBonus,
@@ -47,6 +50,23 @@ export const CharacterStatsProvider = ({ children }) => {
   const savingThrowBonus = useMemo(
     () => savingThrowSources.reduce((total, source) => total + source.bonus, 0),
     [savingThrowSources],
+  );
+
+  // Advantage, disadvantage and automatic failures conditions put on
+  // saving throws (per ability) and on ability checks.
+  const saveEffects = useMemo(
+    () => collectSaveEffects(activeConditions),
+    [activeConditions],
+  );
+  const checkDisadvantageFrom = useMemo(
+    () => collectCheckDisadvantage(activeConditions),
+    [activeConditions],
+  );
+
+  // Walking speed after conditions (Restrained: 0, Hastened: doubled).
+  const { speed, sources: speedSources } = useMemo(
+    () => applySpeedEffects(sheet.speed, activeConditions),
+    [sheet.speed, activeConditions],
   );
 
   // Armour class: body armour sets the base when any is worn (otherwise
@@ -140,6 +160,10 @@ export const CharacterStatsProvider = ({ children }) => {
       armorClassSources,
       savingThrowSources,
       savingThrowBonus,
+      saveEffects,
+      checkDisadvantageFrom,
+      speed,
+      speedSources,
       ...derived,
       setBaseScore,
       adjustBaseScore,
@@ -152,6 +176,10 @@ export const CharacterStatsProvider = ({ children }) => {
       armorClassSources,
       savingThrowSources,
       savingThrowBonus,
+      saveEffects,
+      checkDisadvantageFrom,
+      speed,
+      speedSources,
       derived,
       setBaseScore,
       adjustBaseScore,

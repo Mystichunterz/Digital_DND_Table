@@ -1,4 +1,5 @@
 import { useCallback } from "react";
+import { TIER_LABELS } from "@/components/popups/spell-hover/assets";
 import SpellHoverPopup from "@/components/popups/SpellHoverPopup";
 import MetamagicHoverPopup from "@/components/popups/MetamagicHoverPopup";
 
@@ -37,7 +38,11 @@ export const useSpellbookIconRenderers = ({ onDragStart, onDragEnd }) => {
           <button
             type="button"
             className={className}
-            title={`${action.name} (${action.tier})${titleSuffix}`}
+            title={`${action.name}${
+              action.class !== "common" && TIER_LABELS[action.tier]
+                ? ` (${TIER_LABELS[action.tier]})`
+                : ""
+            }${titleSuffix}`}
             draggable
             onDragStart={(event) => onDragStart(event, action)}
             onDragEnd={onDragEnd}

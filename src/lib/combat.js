@@ -22,6 +22,34 @@ export const combineRollModes = (...modes) => {
   return "normal";
 };
 
+// The mode the active conditions impose on attack rolls, and why:
+// { forced: "advantage" | "disadvantage" | "normal" | null, reason }.
+// "normal" means advantage and disadvantage are both present and cancel.
+export const conditionRollMode = (effects) => {
+  const advantageFrom = effects?.advantageFrom ?? [];
+  const disadvantageFrom = effects?.disadvantageFrom ?? [];
+  const hasAdvantage = Boolean(effects?.advantage);
+  const hasDisadvantage = Boolean(effects?.disadvantage);
+
+  if (!hasAdvantage && !hasDisadvantage) {
+    return { forced: null, reason: "" };
+  }
+
+  const forced = combineRollModes(
+    hasAdvantage ? "advantage" : "normal",
+    hasDisadvantage ? "disadvantage" : "normal",
+  );
+  const from = (labels) => labels.join(", ") || "a condition";
+  const reason =
+    forced === "normal"
+      ? `advantage (${from(advantageFrom)}) and disadvantage (${from(disadvantageFrom)}) cancel out`
+      : forced === "advantage"
+        ? `advantage from ${from(advantageFrom)}`
+        : `disadvantage from ${from(disadvantageFrom)}`;
+
+  return { forced, reason };
+};
+
 // Chance of each natural d20 face (index = face) for a roll mode.
 const d20Chances = (mode) => {
   const chances = new Array(21).fill(0);

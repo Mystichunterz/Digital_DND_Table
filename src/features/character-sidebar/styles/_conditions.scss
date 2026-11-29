@@ -173,3 +173,97 @@
   color: var(--color-status-error-text);
   border-color: currentColor;
 }
+
+// Initials stand in for the Player's Handbook conditions, which have no art.
+// (Specific enough to beat the 32px icon rule's display: block.)
+.left-display-wrap
+  .left-display-content
+  .conditions
+  .condition-image-container
+  .condition-initials,
+.left-display-wrap
+  .left-display-content
+  .conditions
+  .condition-picker-item
+  .condition-initials {
+  display: grid;
+  // The top half: the turn count sits over the bottom edge.
+  place-items: start center;
+  padding-top: 0.32rem;
+  box-sizing: border-box;
+  border: 1px solid rgba(231, 115, 115, 0.6);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 35% 30%,
+    rgba(110, 32, 28, 0.95),
+    rgba(40, 12, 10, 0.95)
+  );
+  color: #f2c9a4;
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1;
+}
+
+.left-display-wrap .left-display-content .conditions .condition-picker {
+  .condition-picker-group + .condition-picker-group {
+    margin-top: 0.5rem;
+  }
+
+  .condition-picker-heading {
+    margin: 0.5rem 0 0.1rem;
+    font-size: 0.75rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+    opacity: 0.8;
+  }
+
+  // Fourteen short names fit two to a row.
+  .condition-picker-group:last-child .condition-picker-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .condition-picker-item .condition-initials {
+    width: 22px;
+    height: 22px;
+    place-items: center;
+    padding-top: 0;
+    flex: 0 0 auto;
+    font-size: 0.62rem;
+  }
+}
+
+// − / + beside a stacking condition (Exhaustion).
+.left-display-wrap .left-display-content .conditions .condition-level-steps {
+  display: inline-flex;
+  gap: 0.2rem;
+  margin-left: auto;
+
+  & + .condition-remove {
+    margin-left: 0.2rem;
+  }
+}
+
+.left-display-wrap .left-display-content .conditions .condition-level-step {
+  width: 1.4rem;
+  height: 1.4rem;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--color-text-muted);
+  line-height: 1;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.18);
+    color: white;
+  }
+
+  &:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+}

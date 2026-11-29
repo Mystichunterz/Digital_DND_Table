@@ -14,6 +14,8 @@ const AbilityScorePopup = ({
   modifierDelta = 0,
   onAdjust,
   savingThrows = [],
+  saveNotes = [],
+  checkNotes = [],
   sources = [],
   children,
   positionPreference = "vertical",
@@ -139,6 +141,11 @@ const AbilityScorePopup = ({
                   )}
                 </p>
               </div>
+              {checkNotes.map((note) => (
+                <p key={note} className="popup-condition-note">
+                  {note}
+                </p>
+              ))}
 
               <p className="popup-description">{renderStyledText(text)}</p>
 
@@ -166,6 +173,11 @@ const AbilityScorePopup = ({
                             </p>
                           ),
                         )}
+                        {saveNotes.map((note) => (
+                          <p key={note} className="popup-condition-note">
+                            {note}
+                          </p>
+                        ))}
                       </div>
                     </div>
                   </div>

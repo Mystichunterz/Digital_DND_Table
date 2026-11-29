@@ -57,3 +57,63 @@
 .actions-category-tabs button {
   padding-inline: 0.6rem;
 }
+
+// Holds a tile and anchors the Twinned Spell level picker.
+.metamagic-tile-anchor {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+}
+
+// Not enough sorcery points left for this option.
+.metamagic-tile.is-unaffordable {
+  filter: grayscale(0.85) brightness(0.6);
+  cursor: not-allowed;
+}
+
+// Positioned by AnchoredCard, like the resource config card.
+.metamagic-level-card {
+  min-width: 12rem;
+  overflow-y: auto;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid rgba(122, 90, 62, 0.78);
+  border-radius: 8px;
+  background: rgba(18, 14, 12, 0.96);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55);
+
+  .metamagic-level-title {
+    margin: 0 0 0.45rem;
+    font-family: var(--font-display);
+    color: var(--color-accent-gold-light);
+  }
+
+  .metamagic-level-options {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.3rem;
+  }
+
+  .metamagic-level-options button {
+    padding: 0.25rem 0.4rem;
+    border: 1px solid var(--color-border-brown);
+    border-radius: 5px;
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--color-text-primary);
+    cursor: pointer;
+  }
+
+  .metamagic-level-options button:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.14);
+  }
+
+  .metamagic-level-options button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .metamagic-level-hint {
+    margin: 0.45rem 0 0;
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+  }
+}

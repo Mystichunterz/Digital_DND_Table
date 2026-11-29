@@ -314,3 +314,43 @@
   color: var(--color-text-muted);
   font-size: clamp(0.9rem, 0.18vw + 0.84rem, 1.02rem);
 }
+
+// A condition changes this saving throw: it fails outright, or rolls with
+// disadvantage or advantage.
+.saving-throw-chip {
+  position: relative;
+}
+
+.saving-throw-flag {
+  position: absolute;
+  top: -0.45rem;
+  right: -0.45rem;
+  padding: 0 0.22rem;
+  border-radius: 4px;
+  background: var(--color-status-error);
+  color: var(--color-text-on-gold);
+  font-size: 0.62rem;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.saving-throw-chip.is-save-advantage .saving-throw-flag {
+  background: var(--color-status-success);
+}
+
+.saving-throw-chip.is-save-fail {
+  border-color: var(--color-status-error);
+}
+
+// Disadvantage on ability checks from a condition.
+.proficiency-flag {
+  padding: 0 0.2rem;
+  border-radius: 4px;
+  background: var(--color-status-error);
+  color: var(--color-text-on-gold);
+  font-size: 0.62rem;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1.3;
+}

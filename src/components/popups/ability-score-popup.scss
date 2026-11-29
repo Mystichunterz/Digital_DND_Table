@@ -158,3 +158,10 @@
     color: var(--color-accent-gold-warm);
   }
 }
+
+// Advantage, disadvantage or an automatic failure from a condition.
+.ability-score-popup-content .popup-condition-note {
+  margin: 0.2rem 0 0;
+  color: var(--color-status-error);
+  font-size: 0.85rem;
+}

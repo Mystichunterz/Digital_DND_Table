@@ -1,6 +1,6 @@
 import { Fragment } from "react";
 import SpellHoverPopup from "@/components/popups/SpellHoverPopup";
-import { canAffordAction, isSpellAction } from "./resources";
+import { canAffordAction, getActionCost, isSpellAction } from "./resources";
 import { isActionLockedForPreparation } from "../spellbook/preparedSpells";
 
 const LockOverlay = () => (
@@ -55,6 +55,7 @@ export const ActionTile = ({
   quantity = item.quantity,
   preparedSpellIds,
   resources,
+  blockedBy = null,
   canDropInSection,
   onActionClick,
   onDragStart,
@@ -65,8 +66,11 @@ export const ActionTile = ({
   const isLocked = isActionLockedForPreparation(item, preparedSpellIds);
   const isToggleActive = item.toggle === "gwm" && isGwmActive;
   const isOutOfStock = quantity === 0;
+  // A condition (Stunned, …) stops anything that takes an action.
+  const isBlocked = Boolean(blockedBy) && Boolean(getActionCost(item).economy);
   const isUnaffordable =
-    !isLocked && (isOutOfStock || !canAffordAction(item, resources));
+    !isLocked &&
+    (isBlocked || isOutOfStock || !canAffordAction(item, resources));
   const tileClassName = [
     "action-tile",
     `tone-${item.tone}`,
@@ -81,11 +85,13 @@ export const ActionTile = ({
   const toggleSuffix = isToggleActive ? " — ON" : "";
   const tileTitle = isLocked
     ? `${item.name} (${item.kind}) — not prepared`
-    : isOutOfStock
-      ? `${item.name} (${item.kind}) — none left`
-      : isUnaffordable
-        ? `${item.name} (${item.kind}) — not enough resources`
-        : `${item.name} (${item.kind})${toggleSuffix}`;
+    : isBlocked
+      ? `${item.name} (${item.kind}) — can't act while ${blockedBy}`
+      : isOutOfStock
+        ? `${item.name} (${item.kind}) — none left`
+        : isUnaffordable
+          ? `${item.name} (${item.kind}) — not enough resources`
+          : `${item.name} (${item.kind})${toggleSuffix}`;
 
   const tileButton = (
     <button
