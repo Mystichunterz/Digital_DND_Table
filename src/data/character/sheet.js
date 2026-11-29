@@ -44,6 +44,9 @@ export const SARIEL_SHEET = {
     tools: ["Deck of Cards"],
   },
   feats: ["Great Weapon Master"],
+  // Paladin 2 and Sorcerer 3, as recorded on the sheet.
+  fightingStyles: ["great-weapon-fighting"],
+  metamagic: ["quickened-spell", "twinned-spell"],
   tags: ["Humanoid", "Melee", "Frontline"],
   levelHistory: [],
 };
@@ -70,6 +73,8 @@ export const BLANK_SHEET = {
   size: "Medium",
   proficiencies: { armour: [], weapons: [], tools: [] },
   feats: [],
+  fightingStyles: [],
+  metamagic: [],
   tags: [],
   levelHistory: [],
 };

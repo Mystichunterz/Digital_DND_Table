@@ -29,7 +29,7 @@ const MetamagicHoverPopup = ({
   const [isPinned, setIsPinned] = useState(false);
   const triggerRef = useRef(null);
 
-  const subtitle = metamagic?.subtitle ?? "Toggleable Passive Feature";
+  const subtitle = metamagic?.subtitle ?? "Sorcerer Metamagic";
   const popupArt = metamagic?.icon ?? null;
 
   return (

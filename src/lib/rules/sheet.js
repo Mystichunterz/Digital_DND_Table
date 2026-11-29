@@ -15,6 +15,8 @@ import {
   resolveClass,
   sorceryPointsForLevel,
 } from "./classes";
+import { FIGHTING_STYLE_IDS } from "./fightingStyles";
+import { METAMAGIC_IDS } from "./metamagic";
 import { SKILLS, SKILL_NAMES } from "./skills";
 
 // The character sheet is the one place a character's permanent numbers
@@ -201,6 +203,15 @@ export const sanitizeSheet = (raw, fallback) => {
       fallback.proficiencies ?? {},
     ),
     feats: cleanStringList(source.feats, fallback.feats ?? []),
+    // Choices made on the way up: ids from the rules catalogs.
+    fightingStyles: cleanStringList(
+      source.fightingStyles,
+      fallback.fightingStyles ?? [],
+      { allowed: FIGHTING_STYLE_IDS },
+    ),
+    metamagic: cleanStringList(source.metamagic, fallback.metamagic ?? [], {
+      allowed: METAMAGIC_IDS,
+    }),
     tags: cleanStringList(source.tags, fallback.tags ?? []),
     levelHistory: sanitizeLevelHistory(source.levelHistory),
   };
@@ -210,6 +221,9 @@ export const sanitizeSheet = (raw, fallback) => {
 
 export const totalLevelOf = (classes) =>
   classes.reduce((total, entry) => total + (entry.level || 0), 0);
+
+export const canLevelUp = (sheet) =>
+  totalLevelOf(sheet.classes) < MAX_CHARACTER_LEVEL;
 
 export const classLevelMap = (classes) =>
   Object.fromEntries(classes.map((entry) => [entry.id, entry.level]));

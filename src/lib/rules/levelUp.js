@@ -1,7 +1,6 @@
 import {
   ABILITY_KEYS,
   ASI_SCORE_CAP,
-  MAX_CHARACTER_LEVEL,
   SPELL_SLOT_LEVELS,
   abilityModifier,
   averageHitDieRoll,
@@ -14,15 +13,19 @@ import {
   isAsiLevel,
   resolveClass,
 } from "./classes";
-import { ruleResourcesForSheet, totalLevelOf } from "./sheet";
+import { hitPointsPerLevelFromFeats, resolveFeat } from "./feats";
+import { fightingStyleOptions, grantsFightingStyle } from "./fightingStyles";
+import { metamagicOptionsFor, metamagicPicksAtLevel } from "./metamagic";
+import { canLevelUp, ruleResourcesForSheet, totalLevelOf } from "./sheet";
 
 // Level-up as pure data: `planLevelUp` takes a sheet and the player's
 // choices and returns the next sheet plus everything else that has to
 // change (hit points, resource maximums, prepared-spell limits). Nothing
 // here touches state; the React side applies the plan.
 
-export const canLevelUp = (sheet) =>
-  totalLevelOf(sheet.classes) < MAX_CHARACTER_LEVEL;
+// Lives with the sheet so the sidebar can ask without loading this module
+// (and the feat list behind it).
+export { canLevelUp };
 
 // The classes a level can go into: the character's own first, then every
 // other class in the catalog as a multiclass option.
@@ -144,13 +147,16 @@ export const isEmptyDelta = (delta) =>
 //                          face for roll/manual
 //   asi?                 — { STR: 1, CON: 1 } on an ASI level
 //   feat?                — feat name taken instead of the ASI
+//   featAbility?         — the ability a feat such as Resilient raises
+//   fightingStyle?       — style id, on a level that grants one
+//   metamagic?           — option ids, on a level that grants some
 //   useRulesProficiency? — drop a proficiency-bonus override
 // }
 //
-// options.lenient plans around an unfinished Ability Score Improvement
-// instead of failing, so a dialog can preview everything else while the
-// player is still choosing; `asiProblem` on the result says what is
-// missing. A lenient plan must not be applied while asiProblem is set.
+// options.lenient plans around unfinished choices instead of failing, so
+// a dialog can preview everything else while the player is still choosing.
+// `asiProblem` and `choiceProblem` on the result say what is missing; a
+// lenient plan must not be applied while either is set.
 export const planLevelUp = (
   sheet,
   choice,
@@ -169,13 +175,47 @@ export const planLevelUp = (
 
   const newClassLevel = (existing?.level ?? 0) + 1;
   const asiLevel = isAsiLevel(definition.id, newClassLevel);
-  const feat = asiLevel ? (choice.feat ?? "").trim() : "";
+  const typedFeat = asiLevel ? (choice.feat ?? "").trim() : "";
+  const featResult = typedFeat
+    ? resolveFeat({ name: typedFeat, ability: choice.featAbility }, sheet)
+    : null;
+  const feat = featResult?.name ?? "";
   const asi = asiLevel && !feat ? (choice.asi ?? {}) : null;
 
   const asiProblem =
     asiLevel && !feat ? validateAsi(sheet.abilityScores, asi) : null;
   if (asiProblem && !lenient) {
     return { error: asiProblem };
+  }
+
+  // Choices this class level asks for besides the ASI.
+  const styleOptions = grantsFightingStyle(definition.id, newClassLevel)
+    ? fightingStyleOptions(definition.id, sheet.fightingStyles)
+    : [];
+  const fightingStyle = styleOptions.some(
+    (style) => style.id === choice.fightingStyle,
+  )
+    ? choice.fightingStyle
+    : null;
+
+  const metamagicPicks = metamagicPicksAtLevel(definition.id, newClassLevel);
+  const metamagicOptions =
+    metamagicPicks > 0 ? metamagicOptionsFor(sheet.metamagic) : [];
+  const metamagicCount = Math.min(metamagicPicks, metamagicOptions.length);
+  const metamagic = [...new Set(choice.metamagic ?? [])]
+    .filter((id) => metamagicOptions.some((option) => option.id === id))
+    .slice(0, metamagicCount);
+
+  let choiceProblem = featResult?.problem ?? null;
+  if (!choiceProblem && styleOptions.length > 0 && !fightingStyle) {
+    choiceProblem = "Choose a fighting style.";
+  }
+  if (!choiceProblem && metamagic.length < metamagicCount) {
+    const missing = metamagicCount - metamagic.length;
+    choiceProblem = `Choose ${missing} more Metamagic option${missing === 1 ? "" : "s"}.`;
+  }
+  if (choiceProblem && !lenient) {
+    return { error: choiceProblem };
   }
 
   const subclassChosen =
@@ -209,6 +249,15 @@ export const planLevelUp = (
     }
   }
 
+  // A feat's own +1 (and Resilient's saving throw) count from this level.
+  const featAsi = featResult?.problem ? {} : (featResult?.asi ?? {});
+  for (const [key, amount] of Object.entries(featAsi)) {
+    nextScores[key] += amount;
+  }
+  const featSave = featResult?.problem
+    ? null
+    : (featResult?.saveProficiency ?? null);
+
   const previousTotalLevel = totalLevelOf(sheet.classes);
   const totalLevel = previousTotalLevel + 1;
 
@@ -224,7 +273,12 @@ export const planLevelUp = (
   });
   const hpRetroactive =
     (constitutionModifier - previousConModifier) * previousTotalLevel;
-  const hpGain = hpFromLevel + hpRetroactive;
+  // Tough: 2 per level from feats already held, and a new one is
+  // back-dated to every level including this one.
+  const hpFromFeats =
+    hitPointsPerLevelFromFeats(sheet.feats) +
+    (featResult?.problem ? 0 : (featResult?.hpPerLevel ?? 0)) * totalLevel;
+  const hpGain = hpFromLevel + hpRetroactive + hpFromFeats;
 
   const clearsOverride =
     Boolean(choice.useRulesProficiency) &&
@@ -241,6 +295,10 @@ export const planLevelUp = (
     hpMethod: choice.hpMethod ?? "average",
     asi: Object.keys(appliedAsi).length > 0 ? appliedAsi : null,
     feat: feat || null,
+    featAsi: Object.keys(featAsi).length > 0 ? featAsi : null,
+    featSave,
+    fightingStyle,
+    metamagic: metamagic.length > 0 ? metamagic : null,
     clearedProficiencyOverride: clearsOverride
       ? sheet.proficiencyBonusOverride
       : null,
@@ -251,6 +309,16 @@ export const planLevelUp = (
     classes: nextClasses,
     abilityScores: nextScores,
     feats: feat ? [...sheet.feats, feat] : sheet.feats,
+    saveProficiencies: featSave
+      ? [...sheet.saveProficiencies, featSave]
+      : sheet.saveProficiencies,
+    fightingStyles: fightingStyle
+      ? [...sheet.fightingStyles, fightingStyle]
+      : sheet.fightingStyles,
+    metamagic:
+      metamagic.length > 0
+        ? [...sheet.metamagic, ...metamagic]
+        : sheet.metamagic,
     proficiencyBonusOverride: clearsOverride
       ? null
       : sheet.proficiencyBonusOverride,
@@ -282,6 +350,24 @@ export const planLevelUp = (
     totalLevel,
     isAsiLevel: asiLevel,
     asiProblem,
+    choiceProblem,
+    // What the feat does to the numbers, for the dialog to spell out.
+    feat: featResult,
+    // What this level asks the player to pick, with the picks so far.
+    choices: {
+      fightingStyle:
+        styleOptions.length > 0
+          ? { options: styleOptions, picked: fightingStyle }
+          : null,
+      metamagic:
+        metamagicCount > 0
+          ? {
+              options: metamagicOptions,
+              count: metamagicCount,
+              picked: metamagic,
+            }
+          : null,
+    },
     proficiency: {
       before: sheet.proficiencyBonusOverride ?? rulesBefore,
       after: nextSheetBase.proficiencyBonusOverride ?? rulesAfter,
@@ -324,17 +410,25 @@ export const planUndoLevelUp = (sheet) => {
   }
 
   const abilityScores = { ...sheet.abilityScores };
-  for (const [key, amount] of Object.entries(entry.asi ?? {})) {
-    abilityScores[key] -= amount;
-  }
-
-  let feats = sheet.feats;
-  if (entry.feat) {
-    const index = feats.lastIndexOf(entry.feat);
-    if (index !== -1) {
-      feats = feats.filter((_, i) => i !== index);
+  for (const source of [entry.asi, entry.featAsi]) {
+    for (const [key, amount] of Object.entries(source ?? {})) {
+      abilityScores[key] -= amount;
     }
   }
+
+  // Takes one occurrence of each given value back out of a list.
+  const without = (list, values) => {
+    const next = [...list];
+    for (const value of values) {
+      const index = next.lastIndexOf(value);
+      if (index !== -1) {
+        next.splice(index, 1);
+      }
+    }
+    return next;
+  };
+
+  const feats = entry.feat ? without(sheet.feats, [entry.feat]) : sheet.feats;
 
   return {
     sheet: {
@@ -342,6 +436,15 @@ export const planUndoLevelUp = (sheet) => {
       classes,
       abilityScores,
       feats,
+      saveProficiencies: entry.featSave
+        ? without(sheet.saveProficiencies, [entry.featSave])
+        : sheet.saveProficiencies,
+      fightingStyles: entry.fightingStyle
+        ? without(sheet.fightingStyles, [entry.fightingStyle])
+        : sheet.fightingStyles,
+      metamagic: entry.metamagic
+        ? without(sheet.metamagic, entry.metamagic)
+        : sheet.metamagic,
       proficiencyBonusOverride:
         entry.clearedProficiencyOverride ?? sheet.proficiencyBonusOverride,
       levelHistory: sheet.levelHistory.slice(0, -1),

@@ -14,6 +14,14 @@ import {
 } from "@/lib/rules/core";
 import { resolveClass } from "@/lib/rules/classes";
 import {
+  FEATS,
+  featAbilityOptions,
+  featNeedsAbilityChoice,
+  findFeat,
+} from "@/lib/rules/feats";
+import { getFightingStyle } from "@/lib/rules/fightingStyles";
+import { getMetamagic } from "@/lib/rules/metamagic";
+import {
   canLevelUp,
   levelUpClassOptions,
   planLevelUp,
@@ -45,6 +53,90 @@ const RESOURCE_LABELS = {
 
 const rollDie = (sides) => Math.floor(Math.random() * sides) + 1;
 
+const metamagicCostLabel = (option) =>
+  option.points === null
+    ? "1 point per spell level"
+    : `${option.points} point${option.points === 1 ? "" : "s"}`;
+
+// The numbers a feat moves, as short tags for the list.
+const featTags = (feat) => {
+  const tags = [];
+  if (feat.asi) {
+    tags.push(`+1 ${Object.keys(feat.asi)[0]}`);
+  }
+  if (feat.asiChoice) {
+    tags.push(
+      feat.asiChoice.length === ABILITY_KEYS.length
+        ? "+1 to one ability"
+        : `+1 ${feat.asiChoice.join(" or ")}`,
+    );
+  }
+  if (feat.saveProficiency) {
+    tags.push("save proficiency");
+  }
+  if (feat.hpPerLevel) {
+    tags.push(`+${feat.hpPerLevel} HP per level`);
+  }
+  return tags;
+};
+
+// One sentence on what taking the feat will change, from the plan.
+const describeFeatEffects = (result, sheet) => {
+  if (!result || result.problem) {
+    return "";
+  }
+  if (!result.feat) {
+    return "Not in the feat list, so it is recorded by name and changes no numbers.";
+  }
+  const parts = Object.keys(result.asi).map(
+    (key) =>
+      `+1 ${ABILITY_NAMES[key]} (${sheet.abilityScores[key]} → ${sheet.abilityScores[key] + 1})`,
+  );
+  if (result.isCapped) {
+    parts.push(`no ability increase (the score is already ${ASI_SCORE_CAP})`);
+  }
+  if (result.saveProficiency) {
+    parts.push(
+      `proficiency in ${ABILITY_NAMES[result.saveProficiency]} saving throws`,
+    );
+  }
+  if (result.hpPerLevel) {
+    parts.push(`+${result.hpPerLevel} hit points for every level`);
+  }
+  return parts.length > 0
+    ? `Applies ${parts.join(", ")}.`
+    : "Changes no numbers on the sheet. Its effects are yours to apply at the table.";
+};
+
+// What the player picked at a level, shaped like features for the list.
+const pickedFeatures = (entry) => {
+  const picked = [];
+  if (entry.feat) {
+    picked.push({
+      name: entry.feat,
+      source: "Feat",
+      text: findFeat(entry.feat)?.summary,
+    });
+  }
+  if (entry.fightingStyle) {
+    const style = getFightingStyle(entry.fightingStyle);
+    picked.push({
+      name: style?.name ?? entry.fightingStyle,
+      source: "Fighting style",
+      text: style?.summary,
+    });
+  }
+  for (const id of entry.metamagic ?? []) {
+    const option = getMetamagic(id);
+    picked.push({
+      name: option?.name ?? id,
+      source: "Metamagic",
+      text: option?.summary,
+    });
+  }
+  return picked;
+};
+
 const describeEntry = (entry) => {
   const className = resolveClass({ id: entry.classId }).name;
   const extras = [`+${entry.hpGain} HP`];
@@ -57,6 +149,16 @@ const describeEntry = (entry) => {
   }
   if (entry.feat) {
     extras.push(entry.feat);
+  }
+  if (entry.fightingStyle) {
+    extras.push(
+      getFightingStyle(entry.fightingStyle)?.name ?? entry.fightingStyle,
+    );
+  }
+  if (entry.metamagic) {
+    extras.push(
+      entry.metamagic.map((id) => getMetamagic(id)?.name ?? id).join(", "),
+    );
   }
   return {
     title: `Level ${entry.totalLevel} — ${className} ${entry.classLevel}`,
@@ -78,6 +180,22 @@ const buildChangeRows = ({ plan, health, resourceMax, preparedLimits }) => {
       after: health.maxHp + plan.hpGain,
     },
   ];
+
+  // A feat's own +1 and saving throw.
+  for (const [key, amount] of Object.entries(plan.entry.featAsi ?? {})) {
+    rows.push({
+      label: ABILITY_NAMES[key],
+      before: plan.sheet.abilityScores[key] - amount,
+      after: plan.sheet.abilityScores[key],
+    });
+  }
+  if (plan.entry.featSave) {
+    rows.push({
+      label: `${ABILITY_NAMES[plan.entry.featSave]} saving throws`,
+      before: "—",
+      after: "Proficient",
+    });
+  }
 
   if (plan.proficiency.before !== plan.proficiency.after) {
     rows.push({
@@ -173,6 +291,9 @@ const LevelUpDialog = ({ onClose }) => {
   const [improvement, setImprovement] = useState("asi");
   const [asi, setAsi] = useState({});
   const [feat, setFeat] = useState("");
+  const [featAbility, setFeatAbility] = useState(null);
+  const [fightingStyle, setFightingStyle] = useState(null);
+  const [metamagic, setMetamagic] = useState([]);
   const [useRulesProficiency, setUseRulesProficiency] = useState(false);
   const [isConfirmingUndo, setIsConfirmingUndo] = useState(false);
   const [notice, setNotice] = useState("");
@@ -194,6 +315,10 @@ const LevelUpDialog = ({ onClose }) => {
     hpRoll: hpMethod === "average" ? undefined : (hpRoll ?? undefined),
     asi: improvement === "asi" ? asi : undefined,
     feat: improvement === "feat" ? feat : undefined,
+    featAbility:
+      improvement === "feat" ? (featAbility ?? undefined) : undefined,
+    fightingStyle: fightingStyle ?? undefined,
+    metamagic,
     useRulesProficiency,
   };
 
@@ -220,14 +345,44 @@ const LevelUpDialog = ({ onClose }) => {
   } else if (plan?.isAsiLevel && improvement === "asi" && plan.asiProblem) {
     blocker = plan.asiProblem;
   } else if (isFeatPending) {
-    blocker = "Name the feat.";
+    blocker = "Choose a feat.";
+  } else if (plan?.choiceProblem) {
+    blocker = plan.choiceProblem;
   }
+
+  // The feat list: everything until the player types, then what matches.
+  // A name that is in the list keeps the whole list, with it marked.
+  const selectedFeat = findFeat(feat);
+  const featQuery = feat.trim().toLowerCase();
+  const visibleFeats =
+    selectedFeat || !featQuery
+      ? FEATS
+      : FEATS.filter((entry) => entry.name.toLowerCase().includes(featQuery));
+  const featEffects =
+    improvement === "feat" ? describeFeatEffects(plan?.feat, sheet) : "";
+
+  const resetChoices = () => {
+    setHpRoll(null);
+    setAsi({});
+    setFeat("");
+    setFeatAbility(null);
+    setFightingStyle(null);
+    setMetamagic([]);
+    setSubclass("");
+  };
+
+  const toggleMetamagic = (id, count) => {
+    setMetamagic((current) => {
+      if (current.includes(id)) {
+        return current.filter((entry) => entry !== id);
+      }
+      return current.length >= count ? current : [...current, id];
+    });
+  };
 
   const selectClass = (id) => {
     setClassId(id);
-    setSubclass("");
-    setHpRoll(null);
-    setAsi({});
+    resetChoices();
     setNotice("");
   };
 
@@ -303,10 +458,7 @@ const LevelUpDialog = ({ onClose }) => {
                 className="dialog-button"
                 onClick={() => {
                   setResult(null);
-                  setHpRoll(null);
-                  setAsi({});
-                  setFeat("");
-                  setSubclass("");
+                  resetChoices();
                 }}
               >
                 Level up again
@@ -329,7 +481,10 @@ const LevelUpDialog = ({ onClose }) => {
         <section className="level-up-section">
           <h3>New features</h3>
           <FeatureList
-            features={applied.features.filter((feature) => !feature.isAsi)}
+            features={[
+              ...applied.features.filter((feature) => !feature.isAsi),
+              ...pickedFeatures(applied.entry),
+            ]}
             emptyText="No new class features at this level."
           />
           <p className="level-up-muted">
@@ -541,6 +696,87 @@ const LevelUpDialog = ({ onClose }) => {
               </p>
             </section>
 
+            {plan.choices.fightingStyle && (
+              <section className="level-up-section">
+                <h3>Fighting Style</h3>
+                <div
+                  className="level-up-options"
+                  role="radiogroup"
+                  aria-label="Fighting style"
+                >
+                  {plan.choices.fightingStyle.options.map((style) => (
+                    <button
+                      key={style.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={style.id === fightingStyle}
+                      className={
+                        style.id === fightingStyle
+                          ? "level-up-option is-selected"
+                          : "level-up-option"
+                      }
+                      onClick={() => setFightingStyle(style.id)}
+                    >
+                      <span className="level-up-option-name">{style.name}</span>
+                      <span className="level-up-option-summary">
+                        {style.summary}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {plan.choices.metamagic && (
+              <section className="level-up-section">
+                <h3>
+                  Metamagic
+                  <span className="level-up-heading-note">
+                    {metamagic.length} of {plan.choices.metamagic.count} chosen
+                  </span>
+                </h3>
+                <div
+                  className="level-up-options"
+                  role="group"
+                  aria-label="Metamagic options"
+                >
+                  {plan.choices.metamagic.options.map((option) => {
+                    const isPicked = metamagic.includes(option.id);
+                    return (
+                      <button
+                        key={option.id}
+                        type="button"
+                        aria-pressed={isPicked}
+                        disabled={
+                          !isPicked &&
+                          metamagic.length >= plan.choices.metamagic.count
+                        }
+                        className={
+                          isPicked
+                            ? "level-up-option is-selected"
+                            : "level-up-option"
+                        }
+                        onClick={() =>
+                          toggleMetamagic(
+                            option.id,
+                            plan.choices.metamagic.count,
+                          )
+                        }
+                      >
+                        <span className="level-up-option-name">
+                          {option.name}
+                          <small>{metamagicCostLabel(option)}</small>
+                        </span>
+                        <span className="level-up-option-summary">
+                          {option.summary}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+
             {plan.isAsiLevel && (
               <section className="level-up-section">
                 <h3>Ability Score Improvement</h3>
@@ -620,15 +856,83 @@ const LevelUpDialog = ({ onClose }) => {
                     </ul>
                   </>
                 ) : (
-                  <label className="level-up-field">
-                    <span>Feat taken</span>
-                    <input
-                      type="text"
-                      value={feat}
-                      onChange={(event) => setFeat(event.target.value)}
-                      placeholder="e.g. War Caster"
-                    />
-                  </label>
+                  <div className="level-up-feat">
+                    <label className="level-up-field">
+                      <span>Feat</span>
+                      <input
+                        type="text"
+                        value={feat}
+                        onChange={(event) => {
+                          setFeat(event.target.value);
+                          setFeatAbility(null);
+                        }}
+                        placeholder="Search the list, or type one of your own"
+                      />
+                    </label>
+                    {visibleFeats.length === 0 ? (
+                      <p className="level-up-muted">
+                        No feat in the list matches “{feat.trim()}”.
+                      </p>
+                    ) : (
+                      <div
+                        className="level-up-options is-scrolling"
+                        role="radiogroup"
+                        aria-label="Feats"
+                      >
+                        {visibleFeats.map((entry) => (
+                          <button
+                            key={entry.id}
+                            type="button"
+                            role="radio"
+                            aria-checked={selectedFeat?.id === entry.id}
+                            className={
+                              selectedFeat?.id === entry.id
+                                ? "level-up-option is-selected"
+                                : "level-up-option"
+                            }
+                            onClick={() => {
+                              setFeat(entry.name);
+                              setFeatAbility(null);
+                            }}
+                          >
+                            <span className="level-up-option-name">
+                              {entry.name}
+                              {featTags(entry).map((tag) => (
+                                <small key={tag}>{tag}</small>
+                              ))}
+                            </span>
+                            <span className="level-up-option-summary">
+                              {entry.summary}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    {selectedFeat && featNeedsAbilityChoice(selectedFeat) && (
+                      <div
+                        className="level-up-ability-choice"
+                        role="radiogroup"
+                        aria-label={`Ability ${selectedFeat.name} raises`}
+                      >
+                        <span>Raises</span>
+                        {featAbilityOptions(selectedFeat).map((key) => (
+                          <button
+                            key={key}
+                            type="button"
+                            role="radio"
+                            aria-checked={featAbility === key}
+                            className={featAbility === key ? "is-active" : ""}
+                            onClick={() => setFeatAbility(key)}
+                          >
+                            {ABILITY_NAMES[key]}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    {featEffects && (
+                      <p className="level-up-muted">{featEffects}</p>
+                    )}
+                  </div>
                 )}
               </section>
             )}

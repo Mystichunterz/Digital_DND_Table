@@ -2,7 +2,7 @@ import { forwardRef } from "react";
 import SpellbookRow from "./SpellbookRow";
 import { getTabById } from "@/data/character/spellbookTabs";
 import { SPELLBOOK_TABS } from "./spellbookConfig";
-import { METAMAGIC_OPTIONS } from "../actions/metamagicOptions";
+import { knownMetamagicOptions } from "../actions/metamagicOptions";
 import { PREPARED_TOGGLE_ROW_KEYS } from "./preparedSpells";
 import SpellSlotIcon from "@/assets/resources/spell_slot.png";
 import { formatBonus } from "@/lib/rules/core";
@@ -98,6 +98,8 @@ const SpellbookConfiguredBody = ({
   renderMetamagicSpellbookIcons,
 }) => {
   const headerStats = useSpellbookHeaderStats(config.id);
+  const { sheet } = useCharacterStats();
+  const knownMetamagic = knownMetamagicOptions(sheet.metamagic);
 
   return (
     <div className="spellbook-body">
@@ -141,7 +143,7 @@ const SpellbookConfiguredBody = ({
             const isPrepared = section.id === "prepared";
             const isMetamagic = section.source === "metamagic";
             const items = isMetamagic
-              ? METAMAGIC_OPTIONS
+              ? knownMetamagic
               : (spellbookSectionItems[section.id] ?? []);
             const tier = section.slotPipsKey;
             const slotsMax =

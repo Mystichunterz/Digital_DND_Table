@@ -2,6 +2,7 @@ import { useCallback } from "react";
 import { negateDelta, planLevelUp, planUndoLevelUp } from "@/lib/rules/levelUp";
 import { sanitizeSheet } from "@/lib/rules/sheet";
 import { readSlice, writeSlice } from "@/state/characterStore";
+import { combatSettingsSlice } from "@/state/combat";
 import {
   healthSlice,
   resourceMaxSlice,
@@ -56,6 +57,15 @@ export const useLevelUp = () => {
     writeSlice(preparedLimitsSlice, (limits) =>
       applyPreparedDelta(limits, plan.preparedLimitDelta),
     );
+    // The style is rolled for automatically from here on, unless the
+    // player has already picked how.
+    if (plan.entry.fightingStyle === "great-weapon-fighting") {
+      writeSlice(combatSettingsSlice, (settings) =>
+        settings.greatWeaponFighting === "off"
+          ? { ...settings, greatWeaponFighting: "reroll" }
+          : settings,
+      );
+    }
 
     return plan;
   }, []);

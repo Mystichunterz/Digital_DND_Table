@@ -30,6 +30,16 @@
   pointer-events: none;
 }
 
+// Stands in for an icon the app doesn't have (Transmuted Spell).
+.metamagic-initials {
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: #f2c9a4;
+  pointer-events: none;
+}
+
 .metamagic-tile-empty {
   border-style: dashed;
   opacity: 0.32;

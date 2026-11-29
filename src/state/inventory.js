@@ -46,6 +46,11 @@ export const ITEM_SLOT_CHOICES = [
 export const ITEM_CATEGORIES = ["Weapons", "Armor", "Consumables", "Misc"];
 
 const BUILT_IN_ITEMS = IS_BUILT_IN_CHARACTER ? SARIEL_ITEMS : [];
+
+// Goes up when the data file gains items (each is marked `since`), so an
+// inventory saved before then is given the new ones once, and an item the
+// player has since removed is not put back.
+export const BUILT_IN_SEED = 2;
 const DEFAULT_EQUIPPED = IS_BUILT_IN_CHARACTER ? SARIEL_EQUIPPED : {};
 
 // 50 coins weigh a pound.
@@ -110,6 +115,12 @@ export const sanitizeInventory = (raw) => {
         quantities[itemId] = Math.min(quantity, 9999);
       }
     }
+    const savedSeed = Math.floor(Number(source.seed)) || 1;
+    for (const item of BUILT_IN_ITEMS) {
+      if ((item.since ?? 1) > savedSeed && !(item.id in quantities)) {
+        quantities[item.id] = item.stack ?? 1;
+      }
+    }
   } else {
     for (const item of BUILT_IN_ITEMS) {
       quantities[item.id] = item.stack ?? 1;
@@ -134,7 +145,7 @@ export const sanitizeInventory = (raw) => {
     }
   }
 
-  return { quantities, equipped, custom };
+  return { quantities, equipped, custom, seed: BUILT_IN_SEED };
 };
 
 export const inventorySlice = defineSlice({
@@ -211,6 +222,7 @@ export const setItemQuantity = (inventory, itemId, amount) => {
     ),
   );
   return {
+    ...inventory,
     quantities,
     equipped,
     custom: inventory.custom.filter((item) => item.id !== itemId),
