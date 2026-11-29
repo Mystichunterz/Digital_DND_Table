@@ -1,4 +1,4 @@
-# Digital DND Table v2.2.0
+# Digital DND Table v2.3.0
 
 A personal D&D companion app: BG3-styled character sheet, action HUD,
 spellbook, inventory, journal, and combat tools. React 18 + Vite frontend
@@ -13,6 +13,10 @@ and functionality. Many of the icons are sourced from the BG3 wiki.
 - [x] **Character sidebar** — name, class, level, armour class, ability
       scores, conditions, resistances and features, each with a hover
       popup. Everything on it is derived from one saved character sheet.
+      The condition picker has the Player's Handbook conditions and
+      exhaustion (levels 1–6) as well as spells and effects; they change
+      attack rolls, saving throws, ability checks, speed and whether you
+      can act.
 - [x] **Level Up and Edit Sheet** (sidebar buttons) — Level Up picks a
       class (or a multiclass), rolls or averages hit points, and asks
       for what the level grants: an Ability Score Improvement or a feat
@@ -31,8 +35,10 @@ and functionality. Many of the icons are sourced from the BG3 wiki.
       Buff spells apply as conditions and feed into rolls; an
       advantage switch and a roll log sit in the panel header. Taking
       damage while concentrating prompts the Constitution save. The
-      Metamagic rail shows the options chosen on the sheet, with their
-      tabletop costs.
+      Metamagic rail shows the options chosen on the sheet; clicking one
+      spends its sorcery points. A short rest spends Hit Dice to heal; a
+      long rest gives half of them back and removes a level of
+      exhaustion. Archery and Dueling add to the rolls they cover.
 - [x] **Spellbook** — full spell list with hover popups and prepared
       spells per class.
 - [x] **Inventory** (`/inventory`) — paper-doll equipment slots, a bag
